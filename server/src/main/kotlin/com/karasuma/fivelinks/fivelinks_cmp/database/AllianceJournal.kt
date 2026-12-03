@@ -44,10 +44,8 @@ data class AllianceJournalWrite(
     val actorId: PlayerId? = null,
     val command: JournalCommand? = null,
     val writeId: UUID = UUID.randomUUID(),
-    val seriesId: UUID? = null,
 ) {
     init {
-        require(seriesId == null || cause == AllianceWriteCause.START)
         if (cause == AllianceWriteCause.START) {
             require(expectedVersion == null && state?.stateVersion == 0L && actorId == null && command == null)
         } else {

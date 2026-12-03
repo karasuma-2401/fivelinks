@@ -63,6 +63,7 @@ fun BoardCell(
     isLockedSequence: Boolean = false,
     isHoveredDrop: Boolean = false,
     interactive: Boolean = true,
+    animateChipIn: Boolean = true,
 ) {
     val colors = FiveLinksTheme.colors
     val background = if (isCorner || card == null) colors.cornerCell else card.suit.cardBackground()
@@ -181,6 +182,7 @@ fun BoardCell(
                 isLastMove = isLastMove,
                 isLockedSequence = isLockedSequence,
                 pulse = pulse,
+                animateIn = animateChipIn,
                 modifier = Modifier.fillMaxSize()
             )
         }

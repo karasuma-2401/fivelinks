@@ -1,7 +1,6 @@
 package com.karasuma.fivelinks.fivelinks_cmp.protocol
 
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceEndReason
-import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceEvent
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceMatch
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Board
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Card
@@ -12,8 +11,6 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.PlayerId
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
 import com.karasuma.fivelinks.fivelinks_cmp.domain.TeamReserve
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.EncodeDefault
-import kotlinx.serialization.ExperimentalSerializationApi
 
 @Serializable
 data class AlliancePublicView(
@@ -41,36 +38,9 @@ fun AllianceMatch.publicView(): AlliancePublicView = AlliancePublicView(
 )
 
 @Serializable
-data class AllianceReplayFrame(
-    val state: AlliancePublicView,
-    val events: List<AllianceEvent>,
-    @OptIn(ExperimentalSerializationApi::class)
-    @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val ownHand: List<Card>? = null,
-)
-
-@Serializable
-data class AllianceReplay(
-    val matchId: String,
-    val resultReason: String,
-    val frames: List<AllianceReplayFrame>,
-    val formatVersion: Int = 1,
-)
-
-@Serializable
 data class AllianceStats(
     val playerId: PlayerId,
     val wins: Long,
     val losses: Long,
     val draws: Long,
-)
-
-@Serializable
-data class AllianceMatchSummary(
-    val matchId: String,
-    val reason: String,
-    val winner: Team?,
-    val team: Team,
-    val shared: Boolean,
-    val seriesId: String? = null,
 )

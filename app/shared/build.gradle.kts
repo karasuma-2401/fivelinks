@@ -9,6 +9,30 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+abstract class GenerateProductBuild : DefaultTask() {
+    @get:Input
+    abstract val buildId: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val id = buildId.get()
+        require(id.matches(Regex("[a-zA-Z0-9._-]{1,80}"))) { "Invalid product build identifier" }
+        val source = outputDirectory.get().file("com/karasuma/fivelinks/fivelinks_cmp/online/ProductBuild.kt").asFile
+        source.parentFile.mkdirs()
+        source.writeText("package com.karasuma.fivelinks.fivelinks_cmp.online\n\ninternal const val PRODUCT_BUILD_ID = \"$id\"\n")
+    }
+}
+
+val generateProductBuild = tasks.register<GenerateProductBuild>("generateProductBuild") {
+    buildId.set(providers.environmentVariable("GITHUB_SHA")
+        .orElse(providers.gradleProperty("appReleaseVersion"))
+        .orElse("development"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/productBuild/commonMain"))
+}
+
 kotlin {
     listOf(
         iosArm64(),
@@ -48,6 +72,7 @@ kotlin {
     }
 
     sourceSets {
+        commonMain { kotlin.srcDir(generateProductBuild) }
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.kotlinx.coroutines.android)

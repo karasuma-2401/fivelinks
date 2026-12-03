@@ -5,7 +5,6 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceMatch
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceEvent
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceTurn
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.ALLIANCE_ROOM_SIZE
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceSeries
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.ServerMessage
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.allianceTeamAt
 import com.karasuma.fivelinks.fivelinks_cmp.domain.GameState
@@ -52,7 +51,6 @@ internal class GameRoom(val code: String, val settings: RoomSettings) {
     val seats = mutableListOf<Seat>()
     val spectators = linkedSetOf<PlayerSession>()
     var publicTimeline = emptyList<AllianceEvent>()
-    var series: AllianceSeries? = null
     var status = RoomStatus.WAITING
     var game: GameState? = null
     var alliance: AllianceMatch? = null

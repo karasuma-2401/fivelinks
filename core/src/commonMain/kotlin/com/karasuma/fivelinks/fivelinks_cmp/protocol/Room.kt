@@ -13,16 +13,8 @@ data class RoomSettings(
     val firstPlayer: FirstPlayer = FirstPlayer.RANDOM,
     val alliance: Boolean = false,
     val allowSpectators: Boolean = false,
+    /** Compatibility input from older clients. Servers reject true. */
     val bestOfThree: Boolean = false,
-)
-
-@Serializable
-data class AllianceSeries(
-    val id: String,
-    val matchIds: List<String> = emptyList(),
-    val redWins: Int = 0,
-    val blueWins: Int = 0,
-    val ended: Boolean = false,
 )
 
 @Serializable

@@ -243,7 +243,7 @@ fun MenuScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                     BoOCartoucheButton(
                         title = "Liên Minh 2v2",
-                        subtitle = "4 người · Đĩa trà Tiếp Sức",
+                        subtitle = "4 người online · Tiếp Sức",
                         style = PorcelainPlaqueStyle.IVORY_SECONDARY,
                         onClick = onStartAlliance
                     )
@@ -253,7 +253,7 @@ fun MenuScreen(
 
                 BoOCartoucheButton(
                     title = "Sảnh Trực Tuyến",
-                    subtitle = "Phòng mã · Khán giả · Replay",
+                    subtitle = "Phòng mã · Khán giả",
                     style = PorcelainPlaqueStyle.IVORY_SECONDARY,
                     onClick = onStartOnline
                 )

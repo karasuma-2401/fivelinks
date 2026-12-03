@@ -2,19 +2,14 @@ package com.karasuma.fivelinks.fivelinks_cmp.database
 
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceEvent
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceMatch
-import com.karasuma.fivelinks.fivelinks_cmp.domain.AlliancePrimary
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceTurn
 import com.karasuma.fivelinks.fivelinks_cmp.domain.PlayerId
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceReplay
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceMatchSummary
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceChallenge
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.CreateAllianceChallenge
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.challengePosition
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceReplayFrame
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceStats
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProtocolJson
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.publicView
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProductEvent
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProductEventName
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProductContext
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +17,11 @@ import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 import java.sql.Connection
 import java.sql.SQLException
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
+
+internal data class AllianceRetentionResult(val replaysExpired: Int, val eventsDeleted: Int)
 
 class PostgresAllianceJournal private constructor(
     private val pool: HikariDataSource,
@@ -67,6 +66,7 @@ class PostgresAllianceJournal private constructor(
                         if (state.game.isGameOver) recordResult(entry.matchId, state)
                     }
                     entry.command?.let { recordCommand(entry.matchId, it) }
+                    recordTurnEvents(entry)
                     prepareStatement("INSERT INTO alliance_journal_commits (write_id, match_id) VALUES (?, ?)").use {
                         it.setObject(1, entry.writeId)
                         it.setObject(2, entry.matchId)
@@ -107,15 +107,14 @@ class PostgresAllianceJournal private constructor(
         val state = checkNotNull(entry.state)
         val inserted = prepareStatement(
             """
-            INSERT INTO alliance_matches (match_id, room_code, ruleset_id, ruleset_version, state_version, status, series_id)
-            VALUES (?, ?, ?, ?, 0, 'ACTIVE', ?) ON CONFLICT (match_id) DO NOTHING
+            INSERT INTO alliance_matches (match_id, room_code, ruleset_id, ruleset_version, state_version, status)
+            VALUES (?, ?, ?, ?, 0, 'ACTIVE') ON CONFLICT (match_id) DO NOTHING
             """.trimIndent(),
         ).use {
             it.setObject(1, entry.matchId)
             it.setString(2, entry.roomCode)
             it.setString(3, state.rulesetId)
             it.setInt(4, state.rulesetVersion)
-            it.setObject(5, entry.seriesId)
             it.executeUpdate() == 1
         }
         if (!inserted) {
@@ -137,14 +136,14 @@ class PostgresAllianceJournal private constructor(
     }
 
     private fun Connection.lockMatch(entry: AllianceJournalWrite) {
-        prepareStatement("SELECT state_version, status FROM alliance_matches WHERE match_id = ? FOR UPDATE").use {
+        prepareStatement("SELECT state_version, status, replay_expired_at FROM alliance_matches WHERE match_id = ? FOR UPDATE").use {
             it.setObject(1, entry.matchId)
             it.executeQuery().use { rows ->
                 if (!rows.next()) throw AllianceJournalConflict("Match does not exist")
                 val version = rows.getLong(1)
                 val status = rows.getString(2)
                 if (wasCommitted(entry)) return
-                if (version != entry.expectedVersion || entry.state != null && status != "ACTIVE"
+                if (rows.getTimestamp(3) != null || version != entry.expectedVersion || entry.state != null && status != "ACTIVE"
                 ) throw AllianceJournalConflict("Journal match version or status changed")
             }
         }
@@ -214,6 +213,55 @@ class PostgresAllianceJournal private constructor(
         }
     }
 
+    private fun Connection.recordTurnEvents(entry: AllianceJournalWrite) {
+        val state = entry.state ?: return
+        val names = buildList {
+            if (entry.cause == AllianceWriteCause.START) add(ProductEventName.MATCH_STARTED)
+            if (entry.cause == AllianceWriteCause.SUBMIT) add(ProductEventName.TURN_COMMITTED)
+            entry.events.forEach { event ->
+                when (event) {
+                    is AllianceEvent.ContributionPlaced -> add(ProductEventName.SUPPORT_CONTRIBUTED)
+                    is AllianceEvent.SupportConsumed -> add(ProductEventName.SUPPORT_CONSUMED)
+                    is AllianceEvent.SupportReturned -> add(ProductEventName.SUPPORT_RETURNED)
+                    is AllianceEvent.PlayerTimedOut -> add(ProductEventName.TIMEOUT)
+                    is AllianceEvent.MatchFinished -> add(ProductEventName.MATCH_FINISHED)
+                    else -> Unit
+                }
+            }
+        }
+        names.forEachIndexed { index, name ->
+            insertProductEvent(ProductEvent(
+                "${entry.writeId}:$index", name, ProductContext.LIVE, serverBuildId,
+                entry.matchId.toString(), rulesetId = state.rulesetId, rulesetVersion = state.rulesetVersion,
+            ), "server")
+        }
+    }
+
+    internal suspend fun recordProductEvent(event: ProductEvent, source: String): Unit = withContext(Dispatchers.IO) {
+        require(source == "server" || source == "client" && event.isValidClientEvent())
+        pool.connection.use { it.insertProductEvent(event, source) }
+    }
+
+    private fun Connection.insertProductEvent(event: ProductEvent, source: String) {
+        prepareStatement(
+            """
+            INSERT INTO alliance_product_events (source, event_id, name, context, build_id, ruleset_id, ruleset_version, content_id, step)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (source, event_id) DO NOTHING
+            """.trimIndent(),
+        ).use {
+            it.setString(1, source)
+            it.setString(2, event.eventId)
+            it.setString(3, event.name.name)
+            it.setString(4, event.context.name)
+            it.setString(5, event.buildId)
+            it.setString(6, event.rulesetId)
+            it.setInt(7, event.rulesetVersion)
+            it.setString(8, event.contentId)
+            it.setObject(9, event.step)
+            it.executeUpdate()
+        }
+    }
+
     internal suspend fun stats(playerId: PlayerId): AllianceStats = withContext(Dispatchers.IO) {
         pool.connection.use { connection ->
             connection.prepareStatement(
@@ -235,160 +283,13 @@ class PostgresAllianceJournal private constructor(
         }
     }
 
-    internal suspend fun recentMatches(playerId: PlayerId): List<AllianceMatchSummary> = withContext(Dispatchers.IO) {
-        pool.connection.use { connection ->
-            connection.prepareStatement(
-                """
-                SELECT match_id, result.reason, result.winner_team, participant.team,
-                       EXISTS (SELECT 1 FROM alliance_replay_shares share WHERE share.match_id = result.match_id),
-                       match.series_id
-                FROM alliance_match_participants participant
-                JOIN alliance_match_results result USING (match_id)
-                JOIN alliance_matches match USING (match_id)
-                WHERE participant.player_id = ?
-                ORDER BY result.finished_at DESC, match_id LIMIT 30
-                """.trimIndent(),
-            ).use { statement ->
-                statement.setString(1, playerId)
-                statement.executeQuery().use { rows ->
-                    buildList {
-                        while (rows.next()) add(AllianceMatchSummary(
-                            rows.getString(1), rows.getString(2), rows.getString(3)?.let(Team::valueOf),
-                            Team.valueOf(rows.getString(4)), rows.getBoolean(5), rows.getString(6),
-                        ))
-                    }
-                }
-            }
-        }
-    }
-
-    internal suspend fun shareReplay(matchId: UUID, owner: PlayerId): Boolean = withContext(Dispatchers.IO) {
-        pool.connection.use { connection ->
-            connection.prepareStatement(
-                """
-                INSERT INTO alliance_replay_shares (match_id, shared_by)
-                SELECT match_id, player_id FROM alliance_match_participants
-                JOIN alliance_match_results USING (match_id)
-                WHERE match_id = ? AND player_id = ?
-                ON CONFLICT (match_id) DO UPDATE SET match_id = EXCLUDED.match_id
-                """.trimIndent(),
-            ).use { statement ->
-                statement.setObject(1, matchId)
-                statement.setString(2, owner)
-                statement.executeUpdate() == 1
-            }
-        }
-    }
-
-    internal suspend fun replay(matchId: UUID, viewer: PlayerId?): AllianceReplay? {
-        val permission = withContext(Dispatchers.IO) {
-            pool.connection.use { connection ->
-                connection.prepareStatement(
-                    """
-                    SELECT result.reason, participant.player_id, share.match_id IS NOT NULL
-                    FROM alliance_match_results result
-                    LEFT JOIN alliance_match_participants participant
-                        ON participant.match_id = result.match_id AND participant.player_id = ?
-                    LEFT JOIN alliance_replay_shares share ON share.match_id = result.match_id
-                    WHERE result.match_id = ?
-                    """.trimIndent(),
-                ).use { statement ->
-                    statement.setString(1, viewer)
-                    statement.setObject(2, matchId)
-                    statement.executeQuery().use { rows ->
-                        if (!rows.next()) null else {
-                            val owner = rows.getString(2)
-                            if (owner != null || rows.getBoolean(3)) rows.getString(1) to owner else null
-                        }
-                    }
-                }
-            }
-        } ?: return null
-        val (reason, owner) = permission
-        val frames = readCheckpoints(matchId).map { checkpoint ->
-            val state = checkpoint.state
-            AllianceReplayFrame(state.publicView(), checkpoint.events, owner?.let { state.game.hands[it]?.cards })
-        }
-        return AllianceReplay(matchId.toString(), reason, frames)
-    }
-
-    internal suspend fun createChallenge(matchId: UUID, creator: PlayerId, request: CreateAllianceChallenge): AllianceChallenge? =
-        withContext(Dispatchers.IO) {
-            if (!request.shareOwnHand || request.sourceVersion <= 0) return@withContext null
-            pool.connection.use { connection ->
-                val source = connection.prepareStatement(
-                    """
-                    SELECT receipt.payload, previous.snapshot
-                    FROM alliance_command_receipts receipt
-                    JOIN alliance_match_results result ON result.match_id = receipt.match_id
-                    JOIN alliance_match_versions previous
-                        ON previous.match_id = receipt.match_id AND previous.state_version = receipt.state_version - 1
-                    WHERE receipt.match_id = ? AND receipt.actor_id = ? AND receipt.state_version = ?
-                        AND receipt.error IS NULL
-                    """.trimIndent(),
-                ).use { statement ->
-                    statement.setObject(1, matchId)
-                    statement.setString(2, creator)
-                    statement.setLong(3, request.sourceVersion)
-                    statement.executeQuery().use { rows ->
-                        if (!rows.next()) null else ProtocolJson.decodeFromString<AllianceTurn>(rows.getString(1)) to
-                            ProtocolJson.decodeFromString<AllianceMatch>(rows.getString(2))
-                    }
-                } ?: return@withContext null
-                val (turn, checkpoint) = source
-                val witness = turn.primary ?: return@withContext null
-                if (checkpoint.game.currentPlayer.id != creator || checkpoint.stateVersion != turn.expectedStateVersion) {
-                    return@withContext null
-                }
-                val id = UUID.randomUUID()
-                val candidate = checkpoint.challengePosition(id.toString(), request.goal, turn.contribution)
-                    ?.takeIf { it.evaluate(witness)?.solved == true } ?: return@withContext null
-                connection.prepareStatement(
-                    """
-                    INSERT INTO alliance_challenges (challenge_id, source_match_id, creator_id, source_version, goal, public_payload, witness)
-                    VALUES (?, ?, ?, ?, ?, ?::jsonb, ?::jsonb)
-                    ON CONFLICT (source_match_id, creator_id, source_version, goal) DO UPDATE SET goal = EXCLUDED.goal
-                    RETURNING public_payload
-                    """.trimIndent(),
-                ).use { statement ->
-                    statement.setObject(1, id)
-                    statement.setObject(2, matchId)
-                    statement.setString(3, creator)
-                    statement.setLong(4, request.sourceVersion)
-                    statement.setString(5, request.goal.name)
-                    statement.setString(6, ProtocolJson.encodeToString(candidate))
-                    statement.setString(7, ProtocolJson.encodeToString<AlliancePrimary>(witness))
-                    statement.executeQuery().use { rows ->
-                        check(rows.next())
-                        ProtocolJson.decodeFromString<AllianceChallenge>(rows.getString(1))
-                    }
-                }
-            }
-        }
-
-    internal suspend fun challenge(id: UUID): AllianceChallenge? =
-        challengeColumn(id, reveal = false)?.let { ProtocolJson.decodeFromString<AllianceChallenge>(it) }
-
-    internal suspend fun revealChallenge(id: UUID): AlliancePrimary? =
-        challengeColumn(id, reveal = true)?.let { ProtocolJson.decodeFromString<AlliancePrimary>(it) }
-
-    private suspend fun challengeColumn(id: UUID, reveal: Boolean): String? = withContext(Dispatchers.IO) {
-        pool.connection.use { connection ->
-            val column = if (reveal) "witness" else "public_payload"
-            connection.prepareStatement("SELECT $column FROM alliance_challenges WHERE challenge_id = ?").use { statement ->
-                statement.setObject(1, id)
-                statement.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
-            }
-        }
-    }
-
-    /** Full checkpoints for private replay verification. Callers must never return them directly to clients. */
+    /** Full checkpoints for server-private ledger verification. Callers must never return them directly to clients. */
     internal suspend fun readCheckpoints(matchId: UUID): List<JournalCheckpoint> = withContext(Dispatchers.IO) {
         pool.connection.use { connection ->
             connection.prepareStatement(
                 """
                 SELECT snapshot, events, cause, actor_id
-                FROM alliance_match_versions WHERE match_id = ? ORDER BY state_version
+                FROM alliance_match_versions WHERE match_id = ? AND snapshot IS NOT NULL ORDER BY state_version
                 """.trimIndent(),
             ).use { statement ->
                 statement.setObject(1, matchId)
@@ -413,18 +314,84 @@ class PostgresAllianceJournal private constructor(
         }
     }
 
+    /** Removes private payloads in bounded transactions while preserving match results and foreign keys. */
+    internal suspend fun expireReplays(retentionDays: Int, now: Instant = Instant.now()): AllianceRetentionResult = withContext(Dispatchers.IO) {
+        require(retentionDays > 0)
+        pool.connection.use { connection ->
+            connection.transaction {
+                requireWriter()
+                val matches = prepareStatement(
+                    """
+                    SELECT match.match_id FROM alliance_matches match
+                    JOIN alliance_match_results result USING (match_id)
+                    WHERE match.status <> 'ACTIVE' AND match.replay_expired_at IS NULL AND result.finished_at < ?
+                    ORDER BY result.finished_at, match.match_id LIMIT 100 FOR UPDATE OF match SKIP LOCKED
+                    """.trimIndent(),
+                ).use { statement ->
+                    statement.setTimestamp(1, java.sql.Timestamp.from(now.minus(retentionDays.toLong(), ChronoUnit.DAYS)))
+                    statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getObject(1, UUID::class.java)) } }
+                }
+                for (matchId in matches) {
+                    for (sql in listOf(
+                        "DELETE FROM alliance_command_receipts WHERE match_id = ?",
+                        "DELETE FROM alliance_journal_commits WHERE match_id = ?",
+                        "UPDATE alliance_challenges SET public_payload = NULL, witness = NULL WHERE source_match_id = ?",
+                        "UPDATE alliance_match_versions SET snapshot = NULL, events = '[]'::jsonb WHERE match_id = ?",
+                        "UPDATE alliance_matches SET replay_expired_at = clock_timestamp() WHERE match_id = ?",
+                    )) {
+                        prepareStatement(sql).use { statement ->
+                            statement.setObject(1, matchId)
+                            statement.executeUpdate()
+                        }
+                    }
+                }
+                val eventsDeleted = prepareStatement("""
+                    DELETE FROM alliance_product_events WHERE (source, event_id) IN
+                        (SELECT source, event_id FROM alliance_product_events WHERE recorded_at < ? ORDER BY recorded_at LIMIT 1000)
+                """.trimIndent()).use {
+                    it.setTimestamp(1, java.sql.Timestamp.from(now.minus(retentionDays.toLong(), ChronoUnit.DAYS)))
+                    it.executeUpdate()
+                }
+                AllianceRetentionResult(matches.size, eventsDeleted)
+            }
+        }
+    }
+
     companion object {
         private const val LEASE_LOCK = 1179208773L
+        internal val serverBuildId = (System.getenv("RENDER_GIT_COMMIT") ?: System.getenv("GITHUB_SHA") ?: "development")
+            .takeIf { it.matches(Regex("[a-zA-Z0-9._-]{1,80}")) } ?: "development"
         private val migrations = listOf(
             "V001__match_ledger.sql", "V002__guest_identity.sql", "V003__replay_shares.sql", "V004__challenges.sql",
             "V005__series.sql",
+            "V006__replay_retention.sql",
+            "V007__product_events.sql",
         )
 
         private fun digest(value: String): ByteArray = MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray())
 
         fun fromEnvironment(): PostgresAllianceJournal? {
-            val jdbcUrl = System.getenv("ALLIANCE_DATABASE_JDBC_URL")?.takeIf { it.isNotBlank() } ?: return null
-            return open(jdbcUrl, System.getenv("ALLIANCE_DATABASE_USER"), System.getenv("ALLIANCE_DATABASE_PASSWORD"))
+            val config = connectionFromEnvironment(System::getenv) ?: return null
+            return open(config.jdbcUrl, config.username, config.password)
+        }
+
+        internal fun connectionFromEnvironment(getenv: (String) -> String?): PostgresConnectionConfig? {
+            val overrideUrl = getenv("ALLIANCE_DATABASE_JDBC_URL")?.takeIf { it.isNotBlank() }
+            if (overrideUrl != null) {
+                return PostgresConnectionConfig(
+                    overrideUrl,
+                    getenv("ALLIANCE_DATABASE_USER"),
+                    getenv("ALLIANCE_DATABASE_PASSWORD"),
+                )
+            }
+
+            val sharedUrl = sharedPostgresUrl(getenv)
+            if (sharedUrl != null) return parsePostgresUrl(sharedUrl, directNeon = true)
+
+            check(!getenv("ALLIANCE_REQUIRE_PERSISTENCE").equals("true", ignoreCase = true)) {
+                "DATABASE_URL or NEON_DATABASE_URL is required when ALLIANCE_REQUIRE_PERSISTENCE is enabled"
+            }
+            return null
         }
 
         internal fun open(jdbcUrl: String, user: String?, password: String?): PostgresAllianceJournal {
@@ -449,7 +416,9 @@ class PostgresAllianceJournal private constructor(
                 connection.prepareStatement("SELECT pg_try_advisory_lock(?)").use {
                     it.setLong(1, LEASE_LOCK)
                     it.executeQuery().use { rows ->
-                        check(rows.next() && rows.getBoolean(1)) { "Alliance journal already has a writer" }
+                        if (!rows.next() || !rows.getBoolean(1)) {
+                            throw JournalStartupException("Alliance journal already has a writer")
+                        }
                     }
                 }
                 val generation = connection.transaction {
@@ -483,7 +452,10 @@ class PostgresAllianceJournal private constructor(
                 runCatching { lease?.close() }
                 runCatching { pool?.close() }
                 // URLs and driver messages may contain credential information.
-                throw IllegalStateException("Cannot open Alliance PostgreSQL journal (${e.javaClass.simpleName})")
+                if (e is JournalStartupException) throw e
+                val sqlState = (e as? SQLException)?.sqlState
+                val failure = sqlState?.let { "SQLSTATE $it" } ?: e.javaClass.simpleName
+                throw IllegalStateException("Cannot open Alliance PostgreSQL journal ($failure)")
             }
         }
 
@@ -494,9 +466,12 @@ class PostgresAllianceJournal private constructor(
                 )
                 val version = statement.executeQuery("SELECT COALESCE(MAX(version), 0) FROM alliance_schema_history")
                     .use { rows -> check(rows.next()); rows.getInt(1) }
-                check(version <= migrations.size) { "Alliance journal schema is newer than this server" }
+                if (version > migrations.size) {
+                    throw JournalStartupException("Alliance journal schema is newer than this server")
+                }
                 for (index in version until migrations.size) {
-                    val migration = checkNotNull(PostgresAllianceJournal::class.java.getResourceAsStream("/db/alliance/${migrations[index]}"))
+                    val migration = (PostgresAllianceJournal::class.java.getResourceAsStream("/db/alliance/${migrations[index]}")
+                        ?: throw JournalStartupException("Alliance migration resource is missing: ${migrations[index]}"))
                         .bufferedReader().use { it.readText() }
                     statement.execute(migration)
                     statement.executeUpdate("INSERT INTO alliance_schema_history (version) VALUES (${index + 1})")
@@ -505,6 +480,8 @@ class PostgresAllianceJournal private constructor(
         }
     }
 }
+
+private class JournalStartupException(message: String) : IllegalStateException(message)
 
 internal data class JournalCheckpoint(
     val state: AllianceMatch,

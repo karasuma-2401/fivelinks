@@ -1,5 +1,8 @@
 package com.karasuma.fivelinks.fivelinks_cmp
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import com.karasuma.fivelinks.fivelinks_cmp.storage.WebOfflineStorage
@@ -10,6 +13,10 @@ import kotlinx.browser.window
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     ComposeViewport {
+        LaunchedEffect(Unit) {
+            withFrameNanos { }
+            document.getElementById("app-splash")?.remove()
+        }
         App(
             onlineServerUrl = configuredServerUrl(),
             requireSecureOnline = !isLocalDevelopmentHost(),

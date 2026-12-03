@@ -86,7 +86,7 @@ fun PlayingCardFace(
 ) {
     if (showJackRole && card.isJack()) {
         ChuDauPowerTileFace(
-            isWild = card.isTwoEyedJack(),
+            card = card,
             width = width,
             modifier = modifier
         )
@@ -173,10 +173,11 @@ fun PlayingCardFace(
 
 @Composable
 private fun ChuDauPowerTileFace(
-    isWild: Boolean,
+    card: Card,
     width: Dp,
     modifier: Modifier = Modifier
 ) {
+    val isWild = card.isTwoEyedJack()
     val density = LocalDensity.current
     val cornerSize = with(density) { (width * 0.11f).toSp() }
     val subSize = with(density) { (width * 0.105f).toSp() }
@@ -236,6 +237,13 @@ private fun ChuDauPowerTileFace(
                 softWrap = false
             )
         }
+
+        SuitVector(
+            suit = card.suit,
+            modifier = Modifier.align(Alignment.TopEnd)
+                .padding(top = width * 0.085f, end = width * 0.085f)
+                .size(width * 0.25f),
+        )
 
         Image(
             painter = painterResource(if (isWild) Res.drawable.art_phong_but else Res.drawable.art_ran_men),
@@ -355,9 +363,10 @@ fun HandCardView(
 
     val cardDesc = buildString {
         if (card.isJack()) {
-            append(if (card.isTwoEyedJack()) "Thẻ Phóng Bút, điểm men tự do" else "Thẻ Rạn Men, gỡ quân đối thủ")
+            append("Thẻ ${card.porcelainLabel()}")
+            append(if (card.isTwoEyedJack()) ", đặt quân tự do" else ", gỡ quân đối thủ")
         } else {
-            append("Thẻ mẫu ${card.rank.porcelainName()} ${card.suit.tuQuyName()}")
+            append("Thẻ mẫu ${card.porcelainLabel()}")
         }
         if (isSelected) append(", đang chọn")
         if (isDead) append(", thẻ hết ô có thể đổi")

@@ -1,6 +1,16 @@
 package com.karasuma.fivelinks.fivelinks_cmp.online
 
 import com.karasuma.fivelinks.fivelinks_cmp.database.LeaderboardDatabase
+import com.karasuma.fivelinks.fivelinks_cmp.database.PostgresAllianceJournal
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.request.get
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.netty.Netty
+import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
+import kotlinx.serialization.encodeToString
 import com.karasuma.fivelinks.fivelinks_cmp.ai.AiFacadeService
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Board
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceTurn
@@ -36,6 +46,116 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 class OnlineWebSocketTest {
+
+    @Test
+    fun realNetworkRoundTripPersistsResultsAndRematchesAfterReconnect() = runBlocking {
+        val configured = System.getenv("ALLIANCE_TEST_JDBC_URL")
+        assumeTrue("An isolated loopback PostgreSQL test instance is required", configured != null)
+        val url = checkNotNull(configured)
+        require(Regex("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/[a-zA-Z0-9_]+").matches(url))
+        val journal = PostgresAllianceJournal.open(url, System.getenv("ALLIANCE_TEST_DATABASE_USER") ?: "alliance_test",
+            System.getenv("ALLIANCE_TEST_DATABASE_PASSWORD"))
+        val config = OnlineConfig(port = 0, host = "127.0.0.1", rateLimitEnabled = false)
+        val server = embeddedServer(Netty, host = config.host, port = config.port) {
+            module(AiFacadeService(neural = null), config, GameServer(this, config, random = Random(731), allianceJournal = journal),
+                LeaderboardDatabase(inMemoryOnly = true))
+        }.start(wait = false)
+        val port = server.engine.resolvedConnectors().first().port
+        val httpBase = "http://127.0.0.1:$port"
+        val client = HttpClient(OkHttp) { install(WebSockets) }
+        val sockets = mutableListOf<DefaultClientWebSocketSession>()
+        val latencies = mutableListOf<Double>()
+        try {
+            withTimeout(180.seconds) {
+                suspend fun connect(name: String, token: String? = null): Bot {
+                    val socket = client.webSocketSession("ws://127.0.0.1:$port/ws")
+                    sockets += socket
+                    return Bot(name, 0).also { it.connect(socket, token) }
+                }
+                val players = (0..3).map { connect("Network$it") }.toMutableList()
+                val host = players.first()
+                host.send(ClientMessage.CreateRoom(host.nextId(), RoomSettings(
+                    alliance = true, allowSpectators = true, firstPlayer = FirstPlayer.HOST,
+                )))
+                var lobby = host.receive<ServerMessage.RoomState>()
+                for (player in players.drop(1)) {
+                    player.send(ClientMessage.JoinRoom(player.nextId(), lobby.roomCode))
+                    lobby = host.receive<ServerMessage.RoomState>()
+                }
+                for (player in players) {
+                    player.send(ClientMessage.AllianceReady(player.nextId(), lobby.revision, true))
+                    lobby = host.receive<ServerMessage.RoomState>()
+                }
+                host.send(ClientMessage.AllianceStart(host.nextId(), lobby.revision))
+                var snapshots = players.map { it.receive<ServerMessage.AllianceSnapshot>() }
+                val matchId = snapshots.first().matchId
+                val spectator = connect("NetworkViewer")
+                spectator.send(ClientMessage.WatchAlliance(spectator.nextId(), lobby.roomCode))
+                assertEquals(0L, spectator.receive<ServerMessage.AllianceSpectator>().view?.stateVersion)
+                val originalId = players[2].playerId
+                val token = players[2].sessionToken
+                sockets[2].close()
+                players[2] = connect("Network2", token)
+                assertEquals(originalId, players[2].playerId)
+                assertEquals(0L, players[2].receive<ServerMessage.AllianceSnapshot>().view.stateVersion)
+
+                var lastActor = host
+                var turns = 0
+                while (!snapshots.first().view.player.isGameOver && turns < 400) {
+                    val actorIndex = players.indexOfFirst { it.playerId == snapshots.first().view.player.currentPlayer.id }
+                    val actor = players[actorIndex]
+                    val own = snapshots[actorIndex].view
+                    val contribution = if (turns == 0 && own.canContribute()) own.player.hand.cards.first() else null
+                    val primary = own.legalPrimaries(contribution).firstOrNull()
+                    val support = contribution ?: if (primary == null) own.player.hand.cards.first() else null
+                    val command = ClientMessage.SubmitAllianceTurn(actor.nextId(), matchId, "network-turn-$turns",
+                        AllianceTurn(own.stateVersion, own.player.turnNumber, support, primary))
+                    val started = System.nanoTime()
+                    actor.send(command)
+                    snapshots = players.map { player ->
+                        var next = player.receive<ServerMessage.AllianceSnapshot>()
+                        while (next.view.stateVersion <= own.stateVersion) next = player.receive()
+                        next
+                    }
+                    assertEquals(null, actor.receive<ServerMessage.AllianceReceipt>().error)
+                    var public = spectator.receive<ServerMessage.AllianceSpectator>()
+                    while (checkNotNull(public.view).stateVersion <= own.stateVersion) public = spectator.receive()
+                    assertEquals(snapshots.first().view.player.chips, public.view?.chips)
+                    latencies += (System.nanoTime() - started) / 1_000_000.0
+                    if (turns == 0) {
+                        actor.send(command)
+                        assertEquals(null, actor.receive<ServerMessage.AllianceReceipt>().error)
+                    }
+                    lastActor = actor
+                    turns++
+                }
+                val final = snapshots.first().view
+                assertTrue(final.player.isGameOver)
+                assertNotNull(final.player.winner)
+                val checkpoints = journal.readCheckpoints(java.util.UUID.fromString(matchId))
+                assertEquals(final.stateVersion, checkpoints.last().state.stateVersion)
+                assertEquals(final.player.chips, checkpoints.last().state.game.chips)
+                assertEquals(1L, journal.stats(lastActor.playerId).wins)
+                assertEquals(HttpStatusCode.OK, client.get("$httpBase/api/alliance/stats/${lastActor.playerId}").status)
+                assertEquals(HttpStatusCode.NotFound, client.get("$httpBase/api/alliance/replays/$matchId").status)
+                assertEquals(HttpStatusCode.NotFound, client.get("$httpBase/api/alliance/challenges/$matchId").status)
+                for (player in players) player.send(ClientMessage.RequestRematch(player.nextId()))
+                for (player in players) {
+                    var rematch = player.receive<ServerMessage.AllianceSnapshot>()
+                    while (rematch.matchId == matchId) rematch = player.receive()
+                    assertEquals(0L, rematch.view.stateVersion)
+                    assertEquals(players.map { it.playerId }.toSet(), rematch.view.player.players.map { it.id }.toSet())
+                }
+                val sorted = latencies.sorted()
+                fun percentile(p: Double) = sorted[((sorted.size - 1) * p).toInt()]
+                println("Loopback PostgreSQL + Netty, 4 players + spectator, $turns turns, RTT ms p50=${percentile(.5)}, p95=${percentile(.95)}, p99=${percentile(.99)}")
+            }
+        } finally {
+            sockets.forEach { it.close() }
+            client.close()
+            server.stop(gracePeriodMillis = 0, timeoutMillis = 2000)
+        }
+    }
 
     @Test
     fun fourAllianceSocketsFinishADealAndShareOnlyPublicChanges() = testApplication {
@@ -181,6 +301,7 @@ class OnlineWebSocketTest {
         private var ids = 0
         private var board: Board? = null
         lateinit var playerId: PlayerId
+        lateinit var sessionToken: String
         var lastView: PlayerView? = null
         var result: GameResult? = null
         var movesPlayed = 0
@@ -188,10 +309,12 @@ class OnlineWebSocketTest {
 
         fun nextId(): String = "$name-${++ids}"
 
-        suspend fun connect(session: DefaultClientWebSocketSession) {
+        suspend fun connect(session: DefaultClientWebSocketSession, token: String? = null) {
             socket = session
-            send(ClientMessage.Hello(nextId(), playerName = name))
-            playerId = receive<ServerMessage.Welcome>().playerId
+            send(ClientMessage.Hello(nextId(), playerName = name, sessionToken = token))
+            val welcome = receive<ServerMessage.Welcome>()
+            playerId = welcome.playerId
+            sessionToken = welcome.sessionToken
         }
 
         suspend fun send(message: ClientMessage) {

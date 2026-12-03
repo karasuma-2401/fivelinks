@@ -24,11 +24,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +39,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,7 +47,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -90,6 +85,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.VanhNauSoCoLa
 fun OnlineLobbyScreen(
     session: OnlineSession?,
     initialPlayerName: String,
+    allianceOnly: Boolean = false,
     serverConfigurationError: String?,
     onConnect: (String) -> Unit,
     onEnterGame: () -> Unit,
@@ -99,7 +95,6 @@ fun OnlineLobbyScreen(
     shareBase: String? = null,
     openNative: ((AllianceLink) -> Unit)? = null,
     showInviteQr: ((String) -> Unit)? = null,
-    onHistory: (String?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var playerName by rememberSaveable { mutableStateOf(initialPlayerName) }
@@ -119,7 +114,7 @@ fun OnlineLobbyScreen(
                     onExit = onExit,
                     invite = invite,
                     openNative = openNative,
-                    onHistory = { onHistory(null) },
+                    allianceOnly = allianceOnly,
                 )
             } else {
                 val state by session.state.collectAsState()
@@ -134,7 +129,7 @@ fun OnlineLobbyScreen(
                     if (state.game != null) onEnterGame()
                 }
                 if (state.alliance != null) {
-                    OnlineAllianceScreen(state, session, onExit, onReplay = onHistory)
+                    OnlineAllianceScreen(state, session, onExit)
                 } else if (state.spectator != null) {
                     AllianceSpectatorScreen(checkNotNull(state.spectator), state.connection, session::leaveRoom)
                 } else {
@@ -154,7 +149,7 @@ fun OnlineLobbyScreen(
                         supportsSpectators = state.supportsSpectators,
                         shareBase = shareBase,
                         showInviteQr = showInviteQr,
-                        onHistory = { onHistory(null) },
+                        allianceOnly = allianceOnly,
                         onExit = onExit,
                     )
                 }
@@ -172,10 +167,13 @@ private fun ConnectPanel(
     onExit: () -> Unit,
     invite: AllianceLink?,
     openNative: ((AllianceLink) -> Unit)?,
-    onHistory: () -> Unit,
+    allianceOnly: Boolean,
 ) {
     LobbyPage {
-        LobbyTitle("Sảnh Trực Tuyến", "TẠO PHÒNG · NHẬP MÃ · ĐẤU TRÍ")
+        LobbyTitle(
+            if (allianceOnly) "Liên Minh 2v2" else "Sảnh Trực Tuyến",
+            if (allianceOnly) "4 NGƯỜI ONLINE · TIẾP SỨC" else "TẠO PHÒNG · NHẬP MÃ · ĐẤU TRÍ",
+        )
         Spacer(Modifier.height(28.dp))
         LobbyCard {
             SectionLabel("TÊN HIỂN THỊ")
@@ -202,13 +200,6 @@ private fun ConnectPanel(
                 onClick = onConnect,
             )
         }
-        Spacer(Modifier.height(12.dp))
-        BoOCartoucheButton(
-            title = "Replay và Thử Thách",
-            subtitle = "Luyện thế cờ · Xem lại ván",
-            style = PorcelainPlaqueStyle.IVORY_SECONDARY,
-            onClick = onHistory,
-        )
         MenuExit(onExit)
     }
 }
@@ -224,11 +215,11 @@ private fun ConnectedLobby(
     supportsSpectators: Boolean,
     shareBase: String?,
     showInviteQr: ((String) -> Unit)?,
-    onHistory: () -> Unit,
+    allianceOnly: Boolean,
     onExit: () -> Unit,
 ) {
     LobbyPage {
-        LobbyTitle("PHÒNG ONLINE", "FIVE LINKS")
+        LobbyTitle(if (allianceOnly) "LIÊN MINH 2V2" else "PHÒNG ONLINE", "FIVE LINKS")
         Spacer(Modifier.height(16.dp))
         ConnectionBanner(connection)
         error?.let {
@@ -242,23 +233,21 @@ private fun ConnectedLobby(
                 room, (connection as? ConnectionState.Connected)?.playerId, session, shareBase, showInviteQr,
             )
             room != null -> RoomPanel(room, busy, onCancelRoom = { session.leaveRoom() })
-            connection is ConnectionState.Connected -> RoomPicker(session, busy, supportsAlliance, supportsSpectators)
+            connection is ConnectionState.Connected -> RoomPicker(session, busy, supportsAlliance, supportsSpectators, allianceOnly)
             else -> ReconnectingPanel(connection)
         }
 
-        TextButton(onClick = onHistory) { Text("Replay và thử thách") }
         MenuExit(onExit)
     }
 }
 
 @Composable
-private fun RoomPicker(session: OnlineSession, busy: Boolean, supportsAlliance: Boolean, supportsSpectators: Boolean) {
+private fun RoomPicker(session: OnlineSession, busy: Boolean, supportsAlliance: Boolean, supportsSpectators: Boolean, allianceOnly: Boolean) {
     var sequenceToWin by rememberSaveable { mutableStateOf(2) }
     var tactical by rememberSaveable { mutableStateOf(true) }
     var firstPlayerIndex by rememberSaveable { mutableStateOf(0) }
     var roomCode by rememberSaveable { mutableStateOf("") }
     var allowSpectators by rememberSaveable { mutableStateOf(false) }
-    var bestOfThree by rememberSaveable { mutableStateOf(false) }
     val firstPlayerChoices = listOf(FirstPlayer.RANDOM, FirstPlayer.HOST, FirstPlayer.GUEST)
 
     val settings = RoomSettings(
@@ -276,63 +265,60 @@ private fun RoomPicker(session: OnlineSession, busy: Boolean, supportsAlliance: 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(14.dp))
-        SectionLabel("MỤC TIÊU CHIẾN THẮNG")
-        SegmentedSelector(
-            options = listOf("1 hàng · Nhanh", "2 hàng · Chuẩn"),
-            selectedIndex = sequenceToWin - 1,
-            onSelect = { sequenceToWin = it + 1 },
-        )
-        Spacer(Modifier.height(14.dp))
-        SectionLabel("NGƯỜI ĐI ĐẦU")
-        SegmentedSelector(
-            options = listOf("Ngẫu nhiên", "Chủ phòng", "Khách"),
-            selectedIndex = firstPlayerIndex,
-            onSelect = { firstPlayerIndex = it },
-        )
-        Spacer(Modifier.height(10.dp))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(role = Role.Switch) { tactical = !tactical }
-                .padding(vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Chế độ chiến thuật", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "Ghép bài và Thiên Phạt Hoàng Kim",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        if (!allianceOnly) {
+            SectionLabel("MỤC TIÊU CHIẾN THẮNG")
+            SegmentedSelector(
+                options = listOf("1 hàng · Nhanh", "2 hàng · Chuẩn"),
+                selectedIndex = sequenceToWin - 1,
+                onSelect = { sequenceToWin = it + 1 },
+            )
+            Spacer(Modifier.height(14.dp))
+            SectionLabel("NGƯỜI ĐI ĐẦU")
+            SegmentedSelector(
+                options = listOf("Ngẫu nhiên", "Chủ phòng", "Khách"),
+                selectedIndex = firstPlayerIndex,
+                onSelect = { firstPlayerIndex = it },
+            )
+            Spacer(Modifier.height(10.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(role = Role.Switch) { tactical = !tactical }
+                    .padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Chế độ chiến thuật", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Ghép bài và Thiên Phạt Hoàng Kim",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = tactical,
+                    onCheckedChange = null,
+                    colors = SwitchDefaults.colors(checkedTrackColor = BrandRed, checkedThumbColor = PureWhite),
                 )
             }
-            Switch(
-                checked = tactical,
-                onCheckedChange = null,
-                colors = SwitchDefaults.colors(checkedTrackColor = BrandRed, checkedThumbColor = PureWhite),
+            PrimaryButton(
+                text = "TẠO PHÒNG 1V1",
+                enabled = !busy,
+                onClick = { session.createRoom(settings) },
             )
         }
-        PrimaryButton(
-            text = "TẠO PHÒNG 1V1",
-            enabled = !busy,
-            onClick = { session.createRoom(settings) },
-        )
         if (supportsAlliance) {
             if (supportsSpectators) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Cho phép người có mã phòng xem", Modifier.weight(1f))
                     Switch(checked = allowSpectators, onCheckedChange = { allowSpectators = it }, enabled = !busy)
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Đấu loạt hai ván thắng", Modifier.weight(1f))
-                    Switch(checked = bestOfThree, onCheckedChange = { bestOfThree = it }, enabled = !busy)
-                }
             }
             TextButton(
                 onClick = { session.createRoom(RoomSettings(
                     alliance = true, allowSpectators = supportsSpectators && allowSpectators,
-                    bestOfThree = supportsSpectators && bestOfThree,
                 )) },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
@@ -381,9 +367,6 @@ private fun AllianceRoomPanel(
         SectionLabel("LIÊN MINH 2V2")
         Text(room.code, style = MaterialTheme.typography.headlineLarge)
         Text("Gửi mã phòng cho ba người chơi khác.")
-        if (room.settings.bestOfThree) {
-            Text("Đội đạt hai ván thắng trước sẽ thắng loạt. Ván hòa đấu lại. Loạt kết thúc nếu người chơi rời.")
-        }
         AllianceLink.of(AllianceLink.Kind.PLAY, room.code)?.let { link ->
             Row {
                 CopyAllianceLink(link, shareBase, "Sao chép link mời chơi")
@@ -416,9 +399,9 @@ private fun AllianceRoomPanel(
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     ChipView(team = team, animateIn = false, modifier = Modifier.height(18.dp).width(18.dp))
                     Spacer(Modifier.width(8.dp))
                     if (seat == null) {
@@ -430,7 +413,7 @@ private fun AllianceRoomPanel(
                 }
                 if (seat == null) {
                     TextButton(onClick = { session.moveAllianceSeat(index) }, enabled = playerId != null) {
-                        Text("Ngồi ghế", fontWeight = FontWeight.Bold)
+                        Text("Ngồi ghế", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 } else {
                     val status = when {
@@ -442,7 +425,9 @@ private fun AllianceRoomPanel(
                         text = status,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (!seat.connected) BrandRed else CobaltMid
+                        color = if (!seat.connected) BrandRed else CobaltMid,
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }

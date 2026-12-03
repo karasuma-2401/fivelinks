@@ -12,6 +12,14 @@ val debugOnlineServerUrl = providers.gradleProperty("onlineDebugServerUrl")
 val releaseOnlineServerUrl = providers.gradleProperty("onlineReleaseServerUrl")
     .orElse("")
 val onlineShareWebUrl = providers.gradleProperty("onlineShareWebUrl").orElse("")
+val appReleaseVersion = providers.gradleProperty("appReleaseVersion").orNull
+val appReleaseVersionCode = appReleaseVersion?.let { version ->
+    val pattern = Regex("(0|[1-9][0-9]{0,4})[.](0|[1-9][0-9]?)[.](0|[1-9][0-9]?)")
+    val parts = requireNotNull(pattern.matchEntire(version)) { "appReleaseVersion must be MAJOR.MINOR.PATCH" }.groupValues
+    val code = parts[1].toInt() * 10_000 + parts[2].toInt() * 100 + parts[3].toInt()
+    require(code > 0) { "appReleaseVersion must be greater than 0.0.0" }
+    code
+}
 
 fun buildConfigString(value: String): String =
     "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
@@ -55,8 +63,8 @@ android {
         applicationId = "com.karasuma.fivelinks.fivelinks_cmp"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = appReleaseVersionCode ?: 2
+        versionName = appReleaseVersion ?: "1.0.1"
         buildConfigField("String", "ONLINE_SHARE_WEB_URL", buildConfigString(onlineShareWebUrl.get()))
     }
     signingConfigs {

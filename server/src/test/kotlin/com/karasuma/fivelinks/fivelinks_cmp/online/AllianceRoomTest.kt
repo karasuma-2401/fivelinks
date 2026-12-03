@@ -136,39 +136,13 @@ class AllianceRoomTest {
     }
 
     @Test
-    fun bestOfThreeKeepsRosterAndStopsAfterTwoWins() = runTest {
-        val players = readyMatch(server(), bestOfThree = true)
-        val host = players.first()
-        val first = host.inbox.lastOf<ServerMessage.AllianceSnapshot>()
-        advanceTimeBy(600_000)
-        runCurrent()
-        val one = checkNotNull(host.drain().lastOf<ServerMessage.RoomState>().series)
-        assertEquals(listOf(first.matchId), one.matchIds)
-        assertEquals(1, one.redWins + one.blueWins)
-        assertFalse(one.ended)
-        for (player in players) player.send(ClientMessage.RequestRematch(player.nextId()))
-        val rematch = host.drain().lastOf<ServerMessage.AllianceSnapshot>()
-        assertEquals(players[1].playerId, rematch.view.player.currentPlayer.id)
-        assertEquals(first.view.player.players, rematch.view.player.players)
-        advanceTimeBy(600_000)
-        runCurrent()
-        val two = checkNotNull(host.drain().lastOf<ServerMessage.RoomState>().series)
-        assertEquals(one.id, two.id)
-        assertEquals(listOf(first.matchId, rematch.matchId), two.matchIds)
-        assertEquals(1, two.redWins)
-        assertEquals(1, two.blueWins)
-        for (player in players) player.send(ClientMessage.RequestRematch(player.nextId()))
-        val third = host.drain().lastOf<ServerMessage.AllianceSnapshot>()
-        advanceTimeBy(600_000)
-        runCurrent()
-        val final = checkNotNull(host.drain().lastOf<ServerMessage.RoomState>().series)
-        assertTrue(final.ended)
-        assertEquals(listOf(first.matchId, rematch.matchId, third.matchId), final.matchIds)
-        assertEquals(2, maxOf(final.redWins, final.blueWins))
-        host.send(ClientMessage.RequestRematch(host.nextId()))
-        assertEquals(ErrorCodes.INVALID_REQUEST, host.drain().only<ServerMessage.Rejected>().reason)
+    fun legacyBestOfThreeRequestsAreRejected() = runTest {
+        val gameServer = server()
+        val host = FakeClient(gameServer).hello("Host")
+        host.send(ClientMessage.CreateRoom("removed-series", RoomSettings(alliance = true, bestOfThree = true)))
+        assertEquals(ErrorCodes.INVALID_REQUEST, host.drain().lastOf<ServerMessage.Rejected>().reason)
+        assertEquals(0, gameServer.activeRoomCount())
     }
-
     @Test
     fun turnAtDeadlineTimesOutBeforeTimerRunsAndNewStateIsPublishedOnce() = runTest {
         val players = readyMatch(server())
@@ -240,11 +214,11 @@ class AllianceRoomTest {
         backgroundScope, OnlineConfig(rateLimitEnabled = false), testScheduler.timeSource, Random(22), journal,
     )
 
-    private suspend fun TestScope.readyMatch(server: GameServer, bestOfThree: Boolean = false): List<FakeClient> {
+    private suspend fun TestScope.readyMatch(server: GameServer): List<FakeClient> {
         val players = List(4) { FakeClient(server).hello("Seat ${it + 1}") }
         val host = players.first()
         host.send(ClientMessage.CreateRoom(host.nextId(), RoomSettings(
-            firstPlayer = FirstPlayer.HOST, alliance = true, bestOfThree = bestOfThree,
+            firstPlayer = FirstPlayer.HOST, alliance = true,
         )))
         val code = host.drain().only<ServerMessage.RoomState>().roomCode
         for (player in players.drop(1)) player.send(ClientMessage.JoinRoom(player.nextId(), code))

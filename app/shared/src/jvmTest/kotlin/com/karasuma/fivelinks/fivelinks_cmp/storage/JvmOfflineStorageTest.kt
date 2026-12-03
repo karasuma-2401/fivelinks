@@ -15,6 +15,29 @@ import kotlin.test.assertTrue
 
 class JvmOfflineStorageTest {
     @Test
+    fun legacyPreferencesExceedingJavaLimitSurviveRestart() {
+        val legacy = OfflinePreferences(soundEnabled = false, reduceMotion = true)
+        val prefs = InMemoryPreferences(mutableMapOf("offline_preferences" to OfflineSerializer.encodePreferences(legacy)))
+        val directory = Files.createTempDirectory("fivelinks-progress-test")
+        val path = directory.resolve("game.json")
+        val ids = (0 until 200).map { it.toString().padStart(36, '0') }
+        val updated = legacy.copy(completedAllianceChallenges = ids.toSet(), revealedAllianceChallenges = ids.toSet(),
+            allianceChallengeAttempts = ids.associateWith { 12 })
+        assertTrue(OfflineSerializer.encodePreferences(updated).length > Preferences.MAX_VALUE_LENGTH)
+        try {
+            val store = JvmOfflineStorage(path, prefs)
+            assertEquals(legacy, store.loadPreferences())
+            store.savePreferences(updated)
+            assertEquals(updated, JvmOfflineStorage(path, prefs).loadPreferences())
+            store.clearSavedGame()
+            assertEquals(updated, store.loadPreferences())
+        } finally {
+            Files.deleteIfExists(directory.resolve("offline-preferences.json"))
+            Files.deleteIfExists(directory)
+        }
+    }
+
+    @Test
     fun savesFullGameReplacesItAndReadsLegacyDataWhenNoFileExists() {
         val players = listOf(Player("red", "Đỏ", Team.RED), Player("blue", "Xanh", Team.BLUE))
         val state = GameEngine.initialize(GameConfig.tactical(2, 2, seed = 8), players)

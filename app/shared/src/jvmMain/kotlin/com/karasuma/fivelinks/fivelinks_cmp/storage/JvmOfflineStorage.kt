@@ -13,19 +13,24 @@ class JvmOfflineStorage internal constructor(
     private val savePath: Path,
     private val preferences: Preferences,
 ) : OfflineStorage {
+    private val preferencesPath = savePath.resolveSibling("offline-preferences.json")
     constructor() : this(
         Path.of(System.getProperty("user.home"), ".fivelinks", "offline-game.json"),
         Preferences.userRoot().node("com/karasuma/fivelinks/offline"),
     )
 
     override fun loadPreferences(): OfflinePreferences {
-        val raw = preferences.get(KEY_PREFERENCES, null)
+        val raw = try {
+            Files.readString(preferencesPath)
+        } catch (_: NoSuchFileException) {
+            preferences.get(KEY_PREFERENCES, null)
+        }
         return if (raw != null) OfflineSerializer.decodePreferences(raw) else OfflinePreferences()
     }
 
     override fun savePreferences(preferences: OfflinePreferences) {
         val raw = OfflineSerializer.encodePreferences(preferences)
-        this.preferences.put(KEY_PREFERENCES, raw)
+        writeAtomically(preferencesPath, raw)
     }
 
     override fun loadSavedGame(): SavedOfflineGame? {
@@ -44,14 +49,18 @@ class JvmOfflineStorage internal constructor(
         }
         // A full board exceeds the maximum value length of Java Preferences.
         val raw = OfflineSerializer.encodeGame(game)
-        val directory = Files.createDirectories(savePath.parent)
+        writeAtomically(savePath, raw)
+    }
+
+    private fun writeAtomically(path: Path, raw: String) {
+        val directory = Files.createDirectories(path.parent)
         val pending = Files.createTempFile(directory, "offline-game-", ".tmp")
         try {
             Files.writeString(pending, raw)
             try {
-                Files.move(pending, savePath, ATOMIC_MOVE, REPLACE_EXISTING)
+                Files.move(pending, path, ATOMIC_MOVE, REPLACE_EXISTING)
             } catch (_: AtomicMoveNotSupportedException) {
-                Files.move(pending, savePath, REPLACE_EXISTING)
+                Files.move(pending, path, REPLACE_EXISTING)
             }
         } finally {
             Files.deleteIfExists(pending)

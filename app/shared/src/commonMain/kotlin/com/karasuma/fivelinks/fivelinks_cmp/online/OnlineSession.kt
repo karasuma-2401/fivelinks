@@ -3,7 +3,6 @@ package com.karasuma.fivelinks.fivelinks_cmp.online
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceTurn
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceEvent
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceCommandError
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceSeries
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProtocolVersion
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Board
 import com.karasuma.fivelinks.fivelinks_cmp.domain.GameState
@@ -42,7 +41,6 @@ data class OnlineRoom(
     val players: List<RoomPlayer>,
     val hostPlayerId: PlayerId? = null,
     val revision: Long = 0,
-    val series: AllianceSeries? = null,
 )
 
 data class OnlineAllianceGame(val snapshot: ServerMessage.AllianceSnapshot, val turnEndsAt: ComparableTimeMark?)
@@ -274,7 +272,7 @@ class OnlineSession(
                 val opponentAway = message.players.any { it.playerId != state.playerId && !it.connected }
                 state.copy(
                     room = OnlineRoom(message.roomCode, message.settings, message.status, message.players,
-                        message.hostPlayerId, message.revision, message.series),
+                        message.hostPlayerId, message.revision),
                     roomClosed = null,
                     spectator = null,
                     busy = false,

@@ -201,37 +201,6 @@ object AllianceEngine {
         )
     }
 
-    internal fun primaryBoardEffect(match: AllianceMatch, primary: AlliancePrimary): GameState? {
-        val game = match.game
-        val team = game.currentPlayer.team
-        return when (primary) {
-            is AlliancePrimary.Personal -> {
-                val move = primary.move
-                if (MoveValidator.validate(move, game).isFailure) return null
-                when (move) {
-                    is Move.Place -> GameEngine.scorePlacement(game.copy(chips = game.chips.place(move.position, team)), team)
-                    is Move.CraftPlace -> GameEngine.scorePlacement(game.copy(chips = game.chips.place(move.position, team)), team)
-                    is Move.Remove -> game.copy(chips = game.chips.remove(move.position))
-                    is Move.CraftRemove -> game.copy(chips = game.chips.remove(move.position))
-                    is Move.DivineWipe -> game.copy(
-                        chips = game.chips.keepOnlyTeam(team), completedSequence = game.completedSequence.filter { it.team == team },
-                    )
-                    is Move.SwapDeadCard -> null
-                }
-            }
-            is AlliancePrimary.TeamCraftPlace -> {
-                val reserve = teammateReserve(match) ?: return null
-                val chips = teamCraftChips(game, reserve, primary.ownCard, primary.position, true) ?: return null
-                GameEngine.scorePlacement(game.copy(chips = chips), team)
-            }
-            is AlliancePrimary.TeamCraftRemove -> {
-                val reserve = teammateReserve(match) ?: return null
-                val chips = teamCraftChips(game, reserve, primary.ownCard, primary.position, false) ?: return null
-                game.copy(chips = chips)
-            }
-        }
-    }
-
     private fun teamCraftChips(
         game: GameState, reserve: TeamReserve, ownCard: Card, position: BoardPosition, placing: Boolean,
     ): ChipMap? {

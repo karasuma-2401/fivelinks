@@ -100,7 +100,7 @@ fun OnboardingDialog(
                 iconColor = BrandDark,
                 points = listOf(
                     "HỢP ĐÔI (2 thẻ cùng bậc)" to "Ghép 2 thẻ cùng bậc (ví dụ: đôi 7, đôi Long) để kích hoạt lượt Phóng Bút điểm men tự do.",
-                    "LIỀN MẠCH (2 thẻ liên tiếp cùng bộ)" to "Ghép 2 thẻ liền bậc cùng bộ Tứ Quý (10 → P → L → Ấ) để kích hoạt Rạn Men gỡ 1 quân đối thủ.",
+                    "LIỀN MẠCH (2 thẻ liên tiếp cùng bộ)" to "Ghép hai thẻ liền bậc cùng bộ để gỡ một quân chưa khóa. Thẻ quyền năng nằm giữa 10 và Phượng. Ấn cũng nối với 2.",
                     "RÚT BÙ ĐỦ THẺ" to "Sau khi Phối Men bằng 2 thẻ, bạn tự động rút lại đủ 2 thẻ mẫu mới.",
                 ),
             ),

@@ -2,6 +2,20 @@
 .github
 .gradle
 .idea
+.agents
+.codex
+.aws
 build
 **/build
+.kotlin
+.venv
+.env
+.env.*
+**/.env
+**/.env.*
+**/*.jks
+**/*.keystore
+**/keystore.properties
+**/local.properties
+release
 

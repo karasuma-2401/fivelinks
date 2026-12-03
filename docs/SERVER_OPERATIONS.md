@@ -25,9 +25,13 @@ Tài liệu này cung cấp toàn bộ hướng dẫn cấu hình, vận hành, 
 | `MAX_ROOMS` | Integer | `1000` | Số phòng chơi đồng thời tối đa. Vượt quá ngưỡng sẽ phản hồi `SERVER_BUSY`. |
 | `MAX_SESSIONS` | Integer | `5000` | Số phiên người chơi tối đa trên RAM trước khi từ chối bắt tay mới. |
 | `MAX_ALLIANCE_SPECTATORS` | Integer | `16` | Số khán giả được giữ chỗ mỗi phòng Alliance. Dùng `0` để tắt nhận khán giả. |
-| `ALLIANCE_DATABASE_JDBC_URL` | String | Trống | PostgreSQL dành cho danh tính khách, ledger, thống kê, replay và thử thách. |
-| `ALLIANCE_DATABASE_USER` | String | Trống | Tài khoản PostgreSQL có quyền migration và đọc/ghi trên database Alliance. |
-| `ALLIANCE_DATABASE_PASSWORD` | Secret | Trống | Credential database từ kho secrets của môi trường triển khai. |
+| `DATABASE_URL` | Secret | Trống | URL PostgreSQL dùng chung cho leaderboard và Alliance. Role trong URL cần quyền tạo bảng và đọc/ghi. |
+| `NEON_DATABASE_URL` | Secret | Trống | Dùng nếu `DATABASE_URL` trống. |
+| `ALLIANCE_REQUIRE_PERSISTENCE` | Boolean | `false` | Blueprint Render đặt `true`. Máy chủ từ chối khởi động nếu chưa cấu hình kết nối PostgreSQL cho Alliance. |
+| `ALLIANCE_REPLAY_RETENTION_DAYS` | Integer | `90` | Tên biến tương thích cũ cho thời hạn giữ payload journal và telemetry. Phải lớn hơn 0. |
+| `ALLIANCE_DATABASE_JDBC_URL` | String | Trống | Ghi đè tùy chọn khi cần chỉ định kết nối Direct riêng cho Alliance. |
+| `ALLIANCE_DATABASE_USER` | String | Trống | Tài khoản dùng khi thiết lập URL JDBC ghi đè. |
+| `ALLIANCE_DATABASE_PASSWORD` | Secret | Trống | Mật khẩu dùng khi thiết lập URL JDBC ghi đè. |
 | `TURN_TIME_SECONDS` | Long | `60` | Thời gian tối đa (giây) cho một lượt đánh trước khi hệ thống tự động bỏ lượt (`Pass`). |
 | `RECONNECT_GRACE_SECONDS`| Long | `60` | Thời gian ân hạn (giây) chờ người chơi kết nối lại trước khi xử thua (`FORFEIT_DISCONNECTED`). |
 | `WAITING_ROOM_TTL_MINUTES`| Long | `10` | Thời gian sống (phút) của phòng đang chờ đối thủ trước khi tự hủy (`RoomCloseReason.EXPIRED`). |
@@ -38,11 +42,42 @@ Tài liệu này cung cấp toàn bộ hướng dẫn cấu hình, vận hành, 
 
 ### Migration và khôi phục Alliance
 
+Trên Render, giữ `DATABASE_URL` hoặc `NEON_DATABASE_URL` đã có trong trang **Environment** của dịch vụ. Khi tạo dịch vụ mới bằng Blueprint, điền URL Neon vào `DATABASE_URL` và origin Web vào `ALLOWED_ORIGINS`. Cả hai được đánh dấu `sync: false`. [Tài liệu biến môi trường Render](https://render.com/docs/configure-environment-variables)
+
+Leaderboard và Alliance dùng chung database. Khi URL Neon có hostname với hậu tố `-pooler` trong endpoint ID, journal Alliance tự dùng hostname Direct tương ứng để giữ khóa theo phiên. Nếu dùng pooler khác, cấu hình URL Direct qua `ALLIANCE_DATABASE_JDBC_URL` cùng tài khoản và mật khẩu tương ứng. URL ghi đè đã cấu hình được ưu tiên cho Alliance. [Tài liệu kết nối Neon](https://neon.com/docs/connect/connection-pooling)
+
+Journal giữ một khóa writer PostgreSQL theo phiên trong suốt vòng đời máy chủ. Khi thay thế một bản đang giữ khóa trên Render, cần một cửa sổ bảo trì có thể dừng hẳn instance cũ trước khi boot bản mới. Deploy tự động có thể khởi động hai phiên bản cùng lúc và bản mới sẽ báo `Alliance journal already has a writer`. [Cách Render chuyển instance khi deploy](https://render.com/docs/deploys)
+
 1. Dừng nhận phòng mới và chờ các ván đang chạy hoàn tất trước khi nâng cấp. Sao lưu PostgreSQL bằng `pg_dump -Fc` và kiểm tra bản sao có thể phục hồi vào database thử bằng `pg_restore`.
-2. Chạy test journal trên database thử. Bản mới áp V001–V005 trong transaction lúc khởi động, sau khi lấy khóa writer. Dùng một tiến trình writer cho mỗi database.
-3. Kiểm tra `/health/readiness`, `/protocol/version`, tạo phòng thử và mở một replay cá nhân. Kiểm tra production dùng TLS và origin Web được phép trước khi mở cho người chơi.
-4. Khi rollback, giữ nguyên database mới để bảo toàn ledger và replay. Khôi phục bản sao vào database khác nếu phiên bản server cũ yêu cầu schema cũ. Tránh đổi database khi còn phòng đang chơi.
-5. Nếu server bị dừng giữa ván, bản mới giữ các mốc đã commit và chốt `ABORTED_SERVER`. Ván đó nằm ngoài thống kê thắng/thua/hòa. Người chơi đăng nhập lại bằng credential cũ để mở lịch sử.
+2. Chạy test journal trên database thử. Bản mới áp V001–V007 trong transaction lúc khởi động, sau khi lấy khóa writer. Dùng một tiến trình writer cho mỗi database.
+3. Kiểm tra `/health/readiness` trả `allianceHistoryEnabled: true`, `/protocol/version` trả ít nhất 1.3, rồi tạo phòng 2v2, cho bốn người sẵn sàng và kiểm tra một lượt Tiếp sức. Kiểm tra TLS và origin Web trước khi mở cho người chơi.
+4. Khi rollback, giữ nguyên database mới để bảo toàn ledger và kết quả. Khôi phục bản sao vào database khác nếu phiên bản server cũ yêu cầu schema cũ. Tránh đổi database khi còn phòng đang chơi.
+5. Nếu server bị dừng giữa ván, bản mới giữ các mốc đã commit và chốt `ABORTED_SERVER`. Ván đó nằm ngoài thống kê thắng/thua/hòa. Credential khách dùng để kết nối lại danh tính.
+
+Theo quyết định ngày 03/12/2026, Replay, thử thách và Best-of-3 đã được gỡ. Các API `/replays` và `/challenges` trả `404`. Cấu hình `bestOfThree=true` từ client cũ bị từ chối. Migration V003–V005 và các cột cũ tiếp tục có trong lịch sử schema để database đã triển khai có thể nâng cấp.
+
+### Thời hạn lưu dữ liệu
+
+V006 cho phép xóa payload riêng sau thời hạn lưu. Job chạy khi server khởi động và mỗi giờ. Mỗi transaction xử lý tối đa 100 trận kết thúc và 1.000 sự kiện telemetry cũ. Nếu còn đủ một batch, job tiếp tục sau một giây. Khóa hàng trận bảo vệ dữ liệu trong lúc dọn. JDBC chạy ngoài khóa registry phòng.
+
+Job xóa snapshot, sự kiện chi tiết có bài, biên nhận thao tác và payload thử thách legacy đã hết hạn. Kết quả, người tham gia, metadata phiên bản và thống kê được giữ. Trận đang chơi có đầy đủ dữ liệu để tiếp tục xử lý. Bộ đếm `allianceReplaysExpired` trong `/metrics` mang tên tương thích cũ và ghi số trận đã dọn payload.
+
+Giá trị mặc định 90 ngày có hiệu lực khi deploy bản này. Có thể đặt `ALLIANCE_REPLAY_RETENTION_DAYS` trước khi deploy để chọn thời hạn phù hợp. Payload đã bị dọn cần bản sao database trước khi dọn để đọc lại khi điều tra sự cố. Lưu giữ backup theo chính sách của môi trường triển khai.
+
+### Telemetry vòng chơi
+
+V007 lưu sự kiện vào `alliance_product_events` trong cùng PostgreSQL. Sự kiện lượt, góp/dùng/trả Tiếp sức, timeout và kết thúc được ghi trong transaction journal với ID chống trùng. Các sự kiện vào sảnh, reconnect và tái đấu đi qua hàng đợi tối đa 128 mục. Tutorial gửi qua `/api/alliance/events`, giới hạn body 4 KiB và 120 yêu cầu/phút/địa chỉ nguồn. Client thử gửi lại một lần với cùng event ID. Việc gửi telemetry có thể thất bại khi offline.
+
+Mỗi dòng mới có nguồn `server` hoặc `client`, build ID, ruleset/version, loại sự kiện và ngữ cảnh `LIVE` hoặc `TUTORIAL`. Build CI dùng Git SHA, build client thủ công dùng `appReleaseVersion` khi được truyền, còn build cục bộ mặc định là `development`. Sự kiện có định dạng chỉ chứa metadata được cho phép. Dữ liệu do client báo được nhận diện bằng cột `source` khi phân tích.
+
+Có thể đối chiếu vòng chơi theo build và ngữ cảnh bằng truy vấn sau.
+
+```sql
+SELECT build_id, ruleset_id, ruleset_version, source, context, name, count(*)
+FROM alliance_product_events
+GROUP BY build_id, ruleset_id, ruleset_version, source, context, name
+ORDER BY build_id, context, name;
+```
 
 ---
 

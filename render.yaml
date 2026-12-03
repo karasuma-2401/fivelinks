@@ -13,7 +13,11 @@ services:
       - key: LOG_LEVEL
         value: INFO
       - key: ALLOWED_ORIGINS
-        value: "*"
+        sync: false
+      - key: ALLIANCE_REQUIRE_PERSISTENCE
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
       - key: MAX_ROOMS
         value: "500"
       - key: MAX_SESSIONS

@@ -7,21 +7,19 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceScenarios
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceTransition
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceTurn
 import com.karasuma.fivelinks.fivelinks_cmp.domain.BoardPosition
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Card
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Player
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceCommandError
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceChallenge
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceChallengeGoal
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.CreateAllianceChallenge
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProtocolJson
 import com.karasuma.fivelinks.fivelinks_cmp.module
 import com.karasuma.fivelinks.fivelinks_cmp.online.GameServer
 import com.karasuma.fivelinks.fivelinks_cmp.online.OnlineConfig
-import io.ktor.client.request.bearerAuth
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceCommandError
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceStats
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProductContext
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProductEvent
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProductEventName
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProtocolJson
 import io.ktor.client.request.get
 import io.ktor.client.request.header
-import io.ktor.client.request.options
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -31,6 +29,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
 import org.junit.Assume.assumeTrue
 import java.sql.DriverManager
 import java.util.UUID
@@ -45,99 +44,114 @@ import kotlin.test.assertTrue
 
 class PostgresAllianceJournalTest {
     @Test
-    fun guestStatsAndReplayChallengePermissionsSurviveRestart() = runBlocking {
-        val configured = System.getenv("ALLIANCE_TEST_JDBC_URL")
-        assumeTrue("An isolated loopback PostgreSQL test instance is required", configured != null)
-        val url = checkNotNull(configured)
-        require(Regex("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/[a-zA-Z0-9_]+").matches(url))
+    fun guestIdentityStatsAndRemovedContentRoutesSurviveRestart() = runBlocking {
+        val url = testUrl()
         val user = System.getenv("ALLIANCE_TEST_DATABASE_USER") ?: "alliance_test"
         val password = System.getenv("ALLIANCE_TEST_DATABASE_PASSWORD")
-        val players = List(4) { index ->
-            Player("p_${UUID.randomUUID()}", "Player $index", if (index % 2 == 0) Team.RED else Team.BLUE)
-        }
+        val players = List(4) { Player("p_${UUID.randomUUID()}", "Player $it", if (it % 2 == 0) Team.RED else Team.BLUE) }
         val before = AllianceScenarios.doubleSequence(players)
         val actor = before.game.currentPlayer
         val token = UUID.randomUUID().toString().replace("-", "")
         val guest = AllianceGuest(actor.id, actor.name)
-        val other = players.first()
-        val otherToken = UUID.randomUUID().toString().replace("-", "")
-        val witness = AlliancePrimary.TeamCraftPlace(before.game.handOf(actor).cards.first(), BoardPosition(4, 4))
-        val turn = AllianceTurn(0, before.game.turnNumber, primary = witness)
-        val after = assertIs<AllianceTransition>(AllianceEngine.submit(before, actor.id, turn))
-        assertEquals(actor.team, after.match.game.winner)
-        val matchId = UUID.randomUUID()
-        val seriesId = UUID.randomUUID()
-        val source = CreateAllianceChallenge(1, AllianceChallengeGoal.CREATE_DOUBLE_SEQUENCE, shareOwnHand = true)
+        val turn = AllianceTurn(0, before.game.turnNumber, primary = AlliancePrimary.TeamCraftPlace(
+            before.game.handOf(actor).cards.first(), BoardPosition(4, 4),
+        ))
+        val won = assertIs<AllianceTransition>(AllianceEngine.submit(before, actor.id, turn))
+        val id = UUID.randomUUID()
         PostgresAllianceJournal.open(url, user, password).use { journal ->
             journal.registerGuest(guest, token)
-            journal.registerGuest(AllianceGuest(other.id, other.name), otherToken)
-            journal.write(AllianceJournalWrite(
-                matchId, "QA1234", AllianceWriteCause.START, null, before, seriesId = seriesId,
-            ))
-            assertFalse(journal.shareReplay(matchId, actor.id))
-            assertNull(journal.createChallenge(matchId, actor.id, source))
-            journal.write(AllianceJournalWrite(
-                matchId, "QA1234", AllianceWriteCause.SUBMIT, 0, after.match, after.events, actor.id,
-                JournalCommand(actor.id, "win", turn, 1),
-            ))
-            assertNull(journal.createChallenge(matchId, actor.id, source.copy(shareOwnHand = false)))
-            assertNull(journal.createChallenge(matchId, other.id, source))
+            journal.write(AllianceJournalWrite(id, "QA1234", AllianceWriteCause.START, null, before))
+            journal.write(AllianceJournalWrite(id, "QA1234", AllianceWriteCause.SUBMIT, 0, won.match, won.events,
+                actor.id, JournalCommand(actor.id, "win", turn, 1)))
         }
-
         PostgresAllianceJournal.open(url, user, password).use { journal ->
             assertEquals(guest, journal.findGuest(token))
             assertNull(journal.findGuest(token.reversed()))
             assertEquals(1L, journal.stats(actor.id).wins)
             assertEquals(1L, journal.stats(players[1].id).losses)
-            assertEquals(seriesId.toString(), journal.recentMatches(actor.id).single().seriesId)
-            assertEquals(before.game.handOf(actor).cards, journal.replay(matchId, actor.id)?.frames?.first()?.ownHand)
-            assertNull(journal.replay(matchId, null))
-            assertFalse(journal.shareReplay(matchId, "unrelated"))
-            assertTrue(journal.shareReplay(matchId, actor.id))
-            assertTrue(journal.shareReplay(matchId, actor.id))
-            assertTrue(assertNotNull(journal.replay(matchId, null)).frames.all { it.ownHand == null })
-
             testApplication {
                 application {
                     val config = OnlineConfig(allowedOrigins = setOf("https://client.example"))
                     module(config = config, gameServer = GameServer(this, config, allianceJournal = journal),
                         database = LeaderboardDatabase(inMemoryOnly = true))
                 }
-                val endpoint = "/api/alliance/replays/$matchId/challenges"
-                val preflight = client.options(endpoint) { header(HttpHeaders.Origin, "https://client.example") }
-                assertEquals(HttpStatusCode.NoContent, preflight.status)
-                assertEquals("https://client.example", preflight.headers[HttpHeaders.AccessControlAllowOrigin])
-                val forbidden = client.get("/api/alliance/replays/$matchId") {
+                val stats = client.get("/api/alliance/stats/${actor.id}")
+                assertEquals(HttpStatusCode.OK, stats.status)
+                assertEquals(1L, ProtocolJson.decodeFromString<AllianceStats>(stats.bodyAsText()).wins)
+                assertFalse(token in stats.bodyAsText())
+                assertEquals(HttpStatusCode.Forbidden, client.get("/api/alliance/stats/${actor.id}") {
                     header(HttpHeaders.Origin, "https://other.example")
+                }.status)
+                for (path in listOf("/replays", "/replays/$id", "/challenges/$id")) {
+                    assertEquals(HttpStatusCode.NotFound, client.get("/api/alliance$path").status)
                 }
-                assertEquals(HttpStatusCode.Forbidden, forbidden.status)
-                val denied = client.post(endpoint) {
-                    bearerAuth(otherToken)
+                for (path in listOf("/replays/$id/share", "/replays/$id/challenges", "/challenges/$id/reveal")) {
+                    assertEquals(HttpStatusCode.NotFound, client.post("/api/alliance$path").status)
+                }
+                val event = ProductEvent(UUID.randomUUID().toString().replace("-", ""), ProductEventName.ONBOARDING_STEP_COMPLETED,
+                    ProductContext.TUTORIAL, "qa-test", step = 1, rulesetId = "tutorial_v1")
+                repeat(2) {
+                    assertEquals(HttpStatusCode.NoContent, client.post("/api/alliance/events") {
+                        contentType(ContentType.Application.Json)
+                        setBody(ProtocolJson.encodeToString(event))
+                    }.status)
+                }
+                assertEquals(HttpStatusCode.BadRequest, client.post("/api/alliance/events") {
                     contentType(ContentType.Application.Json)
-                    setBody(ProtocolJson.encodeToString(source))
+                    setBody(ProtocolJson.encodeToString(event.copy(name = ProductEventName.MATCH_FINISHED, context = ProductContext.LIVE)))
+                }.status)
+                assertEquals(HttpStatusCode.PayloadTooLarge, client.post("/api/alliance/events") { setBody("x".repeat(4097)) }.status)
+                DriverManager.getConnection(url, user, password).use { connection ->
+                    connection.prepareStatement("SELECT count(*) FROM alliance_product_events WHERE source = 'client' AND event_id = ?").use {
+                        it.setString(1, event.eventId)
+                        it.executeQuery().use { rows ->
+                            check(rows.next())
+                            assertEquals(1, rows.getInt(1))
+                        }
+                    }
                 }
-                assertEquals(HttpStatusCode.UnprocessableEntity, denied.status)
-                val published = client.post(endpoint) {
-                    bearerAuth(token)
-                    contentType(ContentType.Application.Json)
-                    setBody(ProtocolJson.encodeToString(source))
-                }
-                assertEquals(HttpStatusCode.Created, published.status)
-                val challenge = ProtocolJson.decodeFromString<AllianceChallenge>(published.bodyAsText())
-                assertEquals(before.game.handOf(actor).cards, challenge.actorHand)
-                assertEquals(2, challenge.evaluate(witness)?.newSequences)
-                assertEquals(true, challenge.evaluate(witness)?.solved)
-                assertNull(challenge.evaluate(AlliancePrimary.TeamCraftPlace(Card(witness.ownCard.suit, com.karasuma.fivelinks.fivelinks_cmp.domain.Rank.ACE), BoardPosition(0, 0))))
-                val opened = client.get("/api/alliance/challenges/${challenge.id}")
-                assertEquals(HttpStatusCode.OK, opened.status)
-                val json = opened.bodyAsText()
-                for (field in listOf("witness", "hands", "deck", "seed", "sourceMatchId", "sessionToken")) {
-                    assertFalse("\"$field\"" in json)
-                }
-                val revealed = client.post("/api/alliance/challenges/${challenge.id}/reveal")
-                assertEquals(witness, ProtocolJson.decodeFromString<AlliancePrimary>(revealed.bodyAsText()))
             }
         }
+    }
+
+    @Test
+    fun retentionPurgesPrivatePayloadsPreservesScoresAndActiveMatches() = runBlocking<Unit> {
+        val url = testUrl()
+        val user = System.getenv("ALLIANCE_TEST_DATABASE_USER") ?: "alliance_test"
+        val password = System.getenv("ALLIANCE_TEST_DATABASE_PASSWORD")
+        val first = startedWrite()
+        val active = startedWrite()
+        val before = checkNotNull(first.state)
+        val actor = before.game.currentPlayer
+        val finished = assertIs<AllianceTransition>(AllianceEngine.forfeit(before, actor.id))
+        PostgresAllianceJournal.open(url, user, password).use { journal ->
+            journal.write(first)
+            journal.write(active)
+            journal.write(AllianceJournalWrite(first.matchId, first.roomCode, AllianceWriteCause.SURRENDER, 0,
+                finished.match, finished.events, actor.id))
+            val score = journal.stats(actor.id)
+            assertEquals(0, journal.expireReplays(90).replaysExpired)
+            DriverManager.getConnection(url, user, password).use { connection ->
+                connection.prepareStatement("UPDATE alliance_match_results SET finished_at = clock_timestamp() - interval '91 days' WHERE match_id = ?").use {
+                    it.setObject(1, first.matchId)
+                    it.executeUpdate()
+                }
+            }
+            assertEquals(1, journal.expireReplays(90).replaysExpired)
+            assertEquals(0, journal.expireReplays(90).replaysExpired)
+            assertEquals(score, journal.stats(actor.id))
+            assertTrue(journal.readCheckpoints(first.matchId).isEmpty())
+            assertEquals(listOf(active.state), journal.readCheckpoints(active.matchId).map { it.state })
+            assertFailsWith<AllianceJournalConflict> { journal.write(first) }
+        }
+    }
+
+    private fun testUrl(): String {
+        val configured = System.getenv("ALLIANCE_TEST_JDBC_URL")
+        assumeTrue("An isolated loopback PostgreSQL test instance is required", configured != null)
+        val url = checkNotNull(configured)
+        require(Regex("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/[a-zA-Z0-9_]+").matches(url))
+        return url
     }
 
     @Test

@@ -14,7 +14,6 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceEvent
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceTransition
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceTurnResult
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceCommandError
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceSeries
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.allianceViewFor
 import com.karasuma.fivelinks.fivelinks_cmp.domain.GameConfig
 import com.karasuma.fivelinks.fivelinks_cmp.domain.GameEngine
@@ -44,6 +43,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProductEvent
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProductEventName
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProductContext
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.slf4j.LoggerFactory
@@ -86,12 +90,41 @@ class GameServer(
     private val messageIds = AtomicLong()
     private val sessions = mutableMapOf<String, PlayerSession>()
     private val rooms = mutableMapOf<String, GameRoom>()
+    private val productEvents = Channel<ProductEvent>(128)
 
     init {
         timers.launch {
             while (isActive) {
                 delay(SWEEP_PERIOD)
                 mutex.withLock { sweep() }
+            }
+        }
+        allianceHistory?.let { journal ->
+            timers.launch {
+                for (event in productEvents) {
+                    try {
+                        journal.recordProductEvent(event, "server")
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log.warn("Alliance telemetry unavailable ({})", e.javaClass.simpleName)
+                    }
+                }
+            }
+            timers.launch {
+                while (isActive) {
+                    var more = false
+                    try {
+                        val removed = journal.expireReplays(config.allianceReplayRetentionDays)
+                        metrics.allianceReplaysExpired.addAndGet(removed.replaysExpired.toLong())
+                        more = removed.replaysExpired == 100 || removed.eventsDeleted == 1000
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log.warn("Alliance retention failed ({})", e.javaClass.simpleName)
+                    }
+                    delay(if (more) 1.seconds else 1.hours)
+                }
             }
         }
     }
@@ -105,7 +138,7 @@ class GameServer(
         maxRooms = config.maxRooms,
         maxSessions = config.maxSessions,
         isShuttingDown = isShuttingDown,
-    )
+    ).copy(allianceHistoryEnabled = allianceHistory != null)
 
     fun metrics(): ServerMetricsPayload = metrics.toMetrics(
         activeRooms = rooms.size,
@@ -214,6 +247,7 @@ class GameServer(
             sessions.clear()
         }
         timers.coroutineContext[Job]?.cancel()
+        productEvents.close()
         allianceJournal?.close()
     }
 
@@ -308,6 +342,7 @@ class GameServer(
                 resumedRoom = session.room != null || session.watching != null)
         )
         session.room?.let { room ->
+            recordRoomEvent(room, ProductEventName.RECONNECT_COMPLETED)
             val seat = room.seatOf(session)
             seat.forfeitJob?.cancel()
             seat.forfeitJob = null
@@ -329,8 +364,8 @@ class GameServer(
         if (settings.allowSpectators && (!settings.alliance || !request.session.supportsSpectators)) {
             return request.reject(ErrorCodes.INVALID_REQUEST, "Spectators require Alliance and protocol 1.3")
         }
-        if (settings.bestOfThree && (!settings.alliance || !request.session.supportsSpectators)) {
-            return request.reject(ErrorCodes.INVALID_REQUEST, "Best-of-three requires Alliance and protocol 1.3")
+        if (settings.bestOfThree) {
+            return request.reject(ErrorCodes.INVALID_REQUEST, "Best-of-three is no longer supported")
         }
         if (settings.alliance && !request.session.supportsAlliance) {
             return request.reject(ErrorCodes.PROTOCOL_VERSION_MISMATCH, "Alliance requires protocol 1.2")
@@ -361,6 +396,7 @@ class GameServer(
         if (settings.alliance) room.revision++
         session.room = room
         rooms[code] = room
+        recordRoomEvent(room, ProductEventName.LOBBY_JOINED)
         metrics.totalRoomsCreated.incrementAndGet()
         room.expiryJob = timers.launch {
             delay(config.waitingRoomTtl)
@@ -397,6 +433,7 @@ class GameServer(
             val index = (0 until room.capacity).first { candidate -> room.seats.none { it.allianceIndex == candidate } }
             room.seats += Seat(session, Team.RED, allianceIndex = index)
             session.room = room
+            recordRoomEvent(room, ProductEventName.LOBBY_JOINED)
             return allianceRosterChanged(room)
         }
         room.expiryJob?.cancel()
@@ -504,12 +541,10 @@ class GameServer(
         val players = seats.map { Player(it.session.playerId, it.session.name, it.team) }
         val transition = AllianceEngine.start(players, random.nextLong(), firstSeat = firstIndex)
         val matchId = UUID.randomUUID()
-        val series = room.series ?: if (room.settings.bestOfThree) AllianceSeries(UUID.randomUUID().toString()) else null
         persistAlliance(room, AllianceJournalWrite(
             matchId, room.code, AllianceWriteCause.START, expectedVersion = null,
-            state = transition.match, events = transition.events, seriesId = series?.let { UUID.fromString(it.id) },
+            state = transition.match, events = transition.events,
         )) {
-            room.series = series?.copy(matchIds = series.matchIds + matchId.toString())
             publishAllianceStart(room, firstIndex, matchId, transition)
         }
     }
@@ -699,15 +734,6 @@ class GameServer(
             room.turnJob = null
             room.turnEndsAt = null
             room.status = RoomStatus.FINISHED
-            room.series = room.series?.let { series ->
-                val winner = transition.match.game.winner
-                val red = series.redWins + if (winner == Team.RED) 1 else 0
-                val blue = series.blueWins + if (winner == Team.BLUE) 1 else 0
-                val interrupted = transition.match.endReason in setOf(
-                    AllianceEndReason.FORFEIT_LEFT, AllianceEndReason.FORFEIT_DISCONNECTED, AllianceEndReason.ABANDONED,
-                )
-                series.copy(redWins = red, blueWins = blue, ended = red >= 2 || blue >= 2 || interrupted)
-            }
             room.revision++
             room.seats.forEach { seat ->
                 seat.forfeitJob?.cancel()
@@ -724,6 +750,13 @@ class GameServer(
         room.publicTimeline = (room.publicTimeline + events).takeLast(24)
         for (seat in room.seats) seat.session.connection?.send(allianceSnapshot(room, seat, events))
         publishSpectators(room, events)
+    }
+
+    private fun recordRoomEvent(room: GameRoom, name: ProductEventName) {
+        if (allianceHistory == null || !room.settings.alliance) return
+        val event = ProductEvent(UUID.randomUUID().toString(), name, ProductContext.LIVE,
+            PostgresAllianceJournal.serverBuildId, room.matchId ?: room.code)
+        if (!productEvents.trySend(event).isSuccess) log.warn("Alliance telemetry queue is full")
     }
 
     private fun watchAlliance(request: Request, roomCode: String) {
@@ -760,7 +793,7 @@ class GameServer(
     ) =
         ServerMessage.AllianceSpectator(
             nextId(), room.code, room.status, publicRoster(room), room.matchId, room.alliance?.publicView(),
-            turnTimeLeftMs(room), events, room.series, room.publicTimeline.takeIf { includeTimeline },
+            turnTimeLeftMs(room), events, room.publicTimeline.takeIf { includeTimeline },
         )
 
     private fun allianceSnapshot(room: GameRoom, seat: Seat, events: List<AllianceEvent> = emptyList()) =
@@ -790,11 +823,12 @@ class GameServer(
         if (room.status != RoomStatus.FINISHED) {
             return request.reject(ErrorCodes.INVALID_REQUEST, "The game is not over")
         }
-        if (room.series?.ended == true) return request.reject(ErrorCodes.INVALID_REQUEST, "The series is over")
         if (room.seats.size < room.capacity) {
             return request.reject(ErrorCodes.INVALID_REQUEST, "Your opponent has left")
         }
-        room.seatOf(request.session).wantsRematch = true
+        val rematchSeat = room.seatOf(request.session)
+        if (!rematchSeat.wantsRematch) recordRoomEvent(room, ProductEventName.REMATCH_REQUESTED)
+        rematchSeat.wantsRematch = true
         if (room.settings.alliance) {
             room.revision++
             if (!maybeAllianceRematch(room)) broadcastRoomState(room)
@@ -810,7 +844,6 @@ class GameServer(
 
     private fun maybeAllianceRematch(room: GameRoom): Boolean {
         if (!room.settings.alliance || room.journalWrite != null ||
-            room.series?.ended == true ||
             room.status != RoomStatus.FINISHED || room.seats.size != room.capacity ||
             room.seats.any { !it.wantsRematch || !it.connected }
         ) return false
@@ -951,7 +984,6 @@ class GameServer(
         seat.forfeitJob?.cancel()
         room.seats.remove(seat)
         seat.session.room = null
-        room.series = room.series?.copy(ended = true)
         if (room.seats.isEmpty()) removeRoom(room)
         else if (room.settings.alliance) allianceRosterChanged(room)
         else broadcastRoomState(room)
@@ -1047,7 +1079,6 @@ class GameServer(
         publicRoster(room),
         hostPlayerId = if (room.settings.alliance) room.host?.session?.playerId else null,
         revision = room.revision,
-        series = room.series,
     )
 
     private fun snapshot(room: GameRoom, seat: Seat): ServerMessage.GameSnapshot {

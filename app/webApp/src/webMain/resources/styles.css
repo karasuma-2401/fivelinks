@@ -4,7 +4,11 @@ html, body {
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background: #293130;
+    background: #eaece6;
+}
+
+@media (prefers-color-scheme: dark) {
+    html, body { background: #1a1512; }
 }
 
 .splash {
@@ -19,14 +23,18 @@ html, body {
 .spinner {
     width: 26px;
     height: 26px;
-    border: 3px solid rgba(251, 72, 83, 0.25);
-    border-top-color: #FB4853;
+    border: 3px solid #b8cbe3;
+    border-top-color: #245299;
     border-radius: 50%;
     animation: spin 0.9s linear infinite;
 }
 
 @keyframes spin {
     to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner { animation: none; }
 }
 .alliance-invite {
   max-width: min(90vw, 400px);

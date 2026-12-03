@@ -12,6 +12,7 @@ data class ServerStatusPayload(
     val maxRooms: Int,
     val maxSessions: Int,
     val isShuttingDown: Boolean,
+    val allianceHistoryEnabled: Boolean = false,
 )
 
 @Serializable
@@ -36,9 +37,7 @@ data class ServerMetricsPayload(
     val allianceJournalCommits: Long = 0,
     val allianceJournalCommitMillis: Long = 0,
     val allianceJournalRetries: Long = 0,
-    val allianceReplayReads: Long = 0,
-    val allianceChallengePublishes: Long = 0,
-    val allianceChallengeReveals: Long = 0,
+    val allianceReplaysExpired: Long = 0,
 )
 
 class ServerMetrics {
@@ -52,9 +51,7 @@ class ServerMetrics {
     val allianceJournalCommits = AtomicLong(0)
     val allianceJournalCommitMillis = AtomicLong(0)
     val allianceJournalRetries = AtomicLong(0)
-    val allianceReplayReads = AtomicLong(0)
-    val allianceChallengePublishes = AtomicLong(0)
-    val allianceChallengeReveals = AtomicLong(0)
+    val allianceReplaysExpired = AtomicLong(0)
 
     val uptimeSeconds: Long
         get() = (System.currentTimeMillis() - startTimeMillis) / 1000L
@@ -95,9 +92,7 @@ class ServerMetrics {
             allianceJournalCommits = allianceJournalCommits.get(),
             allianceJournalCommitMillis = allianceJournalCommitMillis.get(),
             allianceJournalRetries = allianceJournalRetries.get(),
-            allianceReplayReads = allianceReplayReads.get(),
-            allianceChallengePublishes = allianceChallengePublishes.get(),
-            allianceChallengeReveals = allianceChallengeReveals.get(),
+            allianceReplaysExpired = allianceReplaysExpired.get(),
         )
     }
 }

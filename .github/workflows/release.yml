@@ -7,12 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: "Release tag (e.g. v1.0.2)"
+        description: "Existing release tag (e.g. v1.1.0)"
         required: true
-        default: "v1.0.2"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release-android:
@@ -22,6 +21,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.inputs.tag_name || github.ref }}
           lfs: true
 
       - name: Set up JDK 21
@@ -40,12 +40,31 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Assemble Android APKs
-        run: ./gradlew :app:androidApp:assembleDebug :app:androidApp:assembleRelease -PonlineDebugServerUrl=wss://fivelinks-server.onrender.com/ws -PonlineReleaseServerUrl=wss://fivelinks-server.onrender.com/ws --no-daemon --console=plain
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.tag_name || github.ref_name }}
+          FIVELINKS_SERVER_URL: ${{ vars.FIVELINKS_SERVER_URL || 'wss://fivelinks-server.onrender.com/ws' }}
+          FIVELINKS_SHARE_WEB_URL: ${{ vars.FIVELINKS_SHARE_WEB_URL }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected a vMAJOR.MINOR.PATCH tag"; exit 1; }
+          if [[ -n "${KEYSTORE_BASE64}${KEYSTORE_PASSWORD}${KEY_ALIAS}${KEY_PASSWORD}" ]]; then
+            : "${KEYSTORE_BASE64:?Missing KEYSTORE_BASE64}" "${KEYSTORE_PASSWORD:?Missing KEYSTORE_PASSWORD}" "${KEY_ALIAS:?Missing KEY_ALIAS}" "${KEY_PASSWORD:?Missing KEY_PASSWORD}"
+            export KEYSTORE_FILE="$RUNNER_TEMP/fivelinks-release.jks"
+            umask 077
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            unset KEYSTORE_BASE64
+          fi
+          ./gradlew :app:androidApp:assembleDebug :app:androidApp:assembleRelease \
+            "-PappReleaseVersion=${RELEASE_TAG#v}" "-PonlineDebugServerUrl=$FIVELINKS_SERVER_URL" \
+            "-PonlineReleaseServerUrl=$FIVELINKS_SERVER_URL" "-PonlineShareWebUrl=$FIVELINKS_SHARE_WEB_URL" --no-daemon --console=plain
 
       - name: Prepare Android Release Assets
         run: |
           mkdir -p dist
-          cp app/androidApp/build/outputs/apk/debug/*.apk dist/FiveLink-android-universal.apk
+          cp app/androidApp/build/outputs/apk/debug/*.apk dist/FiveLink-android-debug.apk
           if [ -f app/androidApp/build/outputs/apk/release/androidApp-release.apk ]; then
             cp app/androidApp/build/outputs/apk/release/androidApp-release.apk dist/FiveLink-android-release.apk
           elif [ -f app/androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk ]; then
@@ -74,6 +93,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.inputs.tag_name || github.ref }}
           lfs: true
 
       - name: Set up JDK 21
@@ -106,6 +126,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.inputs.tag_name || github.ref }}
           lfs: true
 
       - name: Set up JDK 21
@@ -120,7 +141,7 @@ jobs:
       - name: Build Web & Server Distributions
         run: |
           chmod +x ./gradlew
-          ./gradlew kotlinUpgradeYarnLock kotlinWasmUpgradeYarnLock :app:webApp:wasmJsBrowserDistribution :app:webApp:jsBrowserDistribution :server:distZip --no-daemon --console=plain
+          ./gradlew :app:webApp:wasmJsBrowserDistribution :app:webApp:jsBrowserDistribution :server:distZip --no-daemon --console=plain
           mkdir -p dist
           (cd app/webApp/build/dist/wasmJs/productionExecutable && zip -r ../../../../../../dist/FiveLink-web-wasmJs.zip .)
           (cd app/webApp/build/dist/js/productionExecutable && zip -r ../../../../../../dist/FiveLink-web-js.zip .)
@@ -135,6 +156,8 @@ jobs:
   publish-release:
     name: Publish GitHub Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     needs: [release-android, release-desktop, release-web-and-server]
     steps:
       - name: Download All Artifacts

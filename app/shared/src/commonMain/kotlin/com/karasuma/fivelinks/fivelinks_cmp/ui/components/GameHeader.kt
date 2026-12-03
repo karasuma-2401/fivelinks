@@ -259,7 +259,7 @@ private fun ScoreStat(count: Int, target: Int, label: String, color: Color) {
 
 @Composable
 private fun TurnDot(color: Color, pulsing: Boolean) {
-    val alpha = if (pulsing) {
+    val alpha = if (pulsing && !LocalReduceMotion.current) {
         val pulse by rememberInfiniteTransition().animateFloat(
             initialValue = 0.25f,
             targetValue = 1f,

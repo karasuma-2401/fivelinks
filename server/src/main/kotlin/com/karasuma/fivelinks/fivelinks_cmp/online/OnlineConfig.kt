@@ -29,7 +29,12 @@ data class OnlineConfig(
     /** Max moves per second per player. */
     val moveRateLimitPerSecond: Int = defaultInt("MOVE_RATE_LIMIT_PER_SECOND", 30),
     val maxAllianceSpectators: Int = defaultInt("MAX_ALLIANCE_SPECTATORS", 16).coerceAtLeast(0),
+    val allianceReplayRetentionDays: Int = defaultInt("ALLIANCE_REPLAY_RETENTION_DAYS", 90),
 ) {
+    init {
+        require(allianceReplayRetentionDays > 0) { "ALLIANCE_REPLAY_RETENTION_DAYS must be positive" }
+    }
+
     fun isOriginAllowed(origin: String?): Boolean {
         if (allowedOrigins.isEmpty() || "*" in allowedOrigins) return true
         if (origin == null) return true // Non-browser clients (native Android, desktop, iOS) don't send Origin

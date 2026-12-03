@@ -76,6 +76,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.Card
 import com.karasuma.fivelinks.fivelinks_cmp.domain.GameState
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Hand
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Player
+import com.karasuma.fivelinks.fivelinks_cmp.domain.TacticalPatterns
 import com.karasuma.fivelinks.fivelinks_cmp.domain.isJack
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
@@ -117,12 +118,9 @@ fun HandView(
         val result = mutableSetOf<Int>()
         val cards = hand.cards
         for (i in cards.indices) {
-            if (cards[i].isJack()) continue
             for (j in i + 1 until cards.size) {
-                if (cards[j].isJack()) continue
-                val sameRank = cards[i].rank == cards[j].rank
-                val suitedConn = cards[i].suit == cards[j].suit &&
-                    abs(cards[i].rank.value - cards[j].rank.value) == 1
+                val sameRank = TacticalPatterns.isPair(cards[i], cards[j])
+                val suitedConn = TacticalPatterns.isSuitedConnector(cards[i], cards[j])
                 if (sameRank || suitedConn) {
                     result += i
                     result += j
@@ -133,7 +131,7 @@ fun HandView(
     }
 
     val singleSelectedIndex = if (selectedIndices.size == 1) selectedIndices.first() else null
-    val deadCardIndex = singleSelectedIndex?.takeIf { isInteractive && isCardDead(hand[it]) }
+    val deadCardIndex = singleSelectedIndex?.takeIf { isInteractive && it in hand.cards.indices && isCardDead(hand[it]) }
     // The hand stays visible during the opponent's turn, just quieter.
     val handAlpha by animateFloatAsState(if (isInteractive) 1f else 0.6f)
     val haptic = LocalHapticFeedback.current
@@ -224,11 +222,9 @@ fun HandView(
                 val validComboKind = if (sortedSelected.size >= 2 && draggingIndex == null && gameState.config.enableTacticalCrafting) {
                     val chosen = sortedSelected.map { hand.cards[it] }
                     when {
-                        chosen.size == 2 && chosen.none { it.isJack() } && chosen[0].rank == chosen[1].rank -> 1 // Hợp Đôi (Phóng Bút)
-                        chosen.size == 2 && chosen.none { it.isJack() } && chosen[0].suit == chosen[1].suit &&
-                            abs(chosen[0].rank.value - chosen[1].rank.value) == 1 -> 2 // Liền Mạch (Rạn Men)
-                        chosen.size == 5 && chosen.none { it.isJack() } && chosen.all { it.suit == chosen[0].suit } &&
-                            chosen.map { it.rank.value }.sorted().zipWithNext().all { (a, b) -> b - a == 1 } -> 3 // Hỏa Biến
+                        chosen.size == 2 && TacticalPatterns.isPair(chosen[0], chosen[1]) -> 1 // Hợp Đôi
+                        chosen.size == 2 && TacticalPatterns.isSuitedConnector(chosen[0], chosen[1]) -> 2 // Liền Mạch
+                        TacticalPatterns.isStraightFlush(chosen) -> 3 // Hỏa Biến
                         else -> 0
                     }
                 } else 0

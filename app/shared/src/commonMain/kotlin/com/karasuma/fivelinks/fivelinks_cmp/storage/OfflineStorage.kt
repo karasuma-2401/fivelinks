@@ -21,7 +21,10 @@ data class OfflinePreferences(
     val soundEnabled: Boolean = true,
     val vibrationEnabled: Boolean = true,
     val hasCompletedOnboarding: Boolean = false,
+    /** Preserve progress fields when round-tripping preferences from older builds. */
     val completedAllianceChallenges: Set<String> = emptySet(),
+    val allianceChallengeAttempts: Map<String, Int> = emptyMap(),
+    val revealedAllianceChallenges: Set<String> = emptySet(),
     val reduceMotion: Boolean = false,
 ) {
     fun toMenuSettings(): MenuSettings = MenuSettings(

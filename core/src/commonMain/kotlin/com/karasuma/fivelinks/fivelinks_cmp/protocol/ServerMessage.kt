@@ -52,7 +52,6 @@ sealed interface ServerMessage {
         val players: List<RoomPlayer>,
         val hostPlayerId: PlayerId? = null,
         val revision: Long = 0,
-        val series: AllianceSeries? = null,
     ) : ServerMessage
 
     /** The room no longer exists; whoever was in it is back in the lobby. */
@@ -126,7 +125,6 @@ sealed interface ServerMessage {
         val view: AlliancePublicView?,
         val turnTimeLeftMs: Long,
         val events: List<AllianceEvent> = emptyList(),
-        val series: AllianceSeries? = null,
         val timeline: List<AllianceEvent>? = null,
     ) : ServerMessage
 

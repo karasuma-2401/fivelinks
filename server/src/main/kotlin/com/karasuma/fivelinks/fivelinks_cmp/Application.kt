@@ -12,7 +12,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProtocolVersion
 import com.karasuma.fivelinks.fivelinks_cmp.route.aiRoute
 import com.karasuma.fivelinks.fivelinks_cmp.route.gameRoute
 import com.karasuma.fivelinks.fivelinks_cmp.route.leaderboardRoute
-import com.karasuma.fivelinks.fivelinks_cmp.route.allianceHistoryRoute
+import com.karasuma.fivelinks.fivelinks_cmp.route.allianceStatsRoute
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.*
@@ -70,7 +70,7 @@ fun Application.module(
         gameRoute()
         onlineRoute(gameServer)
         leaderboardRoute(database)
-        gameServer.allianceHistory?.let { allianceHistoryRoute(it, config, gameServer.metrics) }
+        gameServer.allianceHistory?.let { allianceStatsRoute(it, config) }
 
         get("/") {
             call.respondText(sayHello("Ktor"))

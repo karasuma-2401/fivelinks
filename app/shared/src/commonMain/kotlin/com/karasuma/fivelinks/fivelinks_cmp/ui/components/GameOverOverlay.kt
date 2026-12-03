@@ -96,11 +96,15 @@ fun GameOverOverlay(
     }
     val sequences = winner?.let { gameState.sequencesOf(it) } ?: 0
     val soundController = LocalSoundController.current
+    val reduceMotion = LocalReduceMotion.current
 
     val intro = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         if (playerLost) soundController.playDefeat() else soundController.playVictory()
-        intro.animateTo(1f, tween(durationMillis = 1300, easing = FastOutSlowInEasing))
+    }
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) intro.snapTo(1f)
+        else intro.animateTo(1f, tween(durationMillis = 1300, easing = FastOutSlowInEasing))
     }
 
     val isNight = FiveLinksTheme.colors.isNight
@@ -110,7 +114,7 @@ fun GameOverOverlay(
             // Swallow taps so nothing reaches the board underneath.
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
     ) {
-        OrbitingCards(intro = { intro.value })
+        if (!reduceMotion) OrbitingCards(intro = { intro.value })
 
         Column(
             modifier = Modifier

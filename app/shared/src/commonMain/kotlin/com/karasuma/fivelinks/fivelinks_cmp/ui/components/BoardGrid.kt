@@ -395,6 +395,7 @@ fun BoardGrid(
                                 pulse = pulse,
                                 isHoveredDrop = pos == hoveredPosition,
                                 interactive = interactive,
+                                animateChipIn = playMoveEffects,
                                 onClick = {
                                     if (isValidPlacement || isValidSnipe) {
                                         if (vibrationEnabled) {

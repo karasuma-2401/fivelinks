@@ -1,5 +1,9 @@
 package com.karasuma.fivelinks.fivelinks_cmp.ui.screens.tutorial
 
+import com.karasuma.fivelinks.fivelinks_cmp.online.LocalProductTelemetry
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProductEventName
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProductContext
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -141,6 +145,10 @@ fun TutorialScreen(
 
     var currentStep by remember { mutableStateOf(TutorialStep.STEP_1_SEQUENCE) }
     var stepSuccess by remember { mutableStateOf(false) }
+    val telemetry = LocalProductTelemetry.current
+    LaunchedEffect(currentStep, stepSuccess) {
+        if (stepSuccess) telemetry.record(ProductEventName.ONBOARDING_STEP_COMPLETED, ProductContext.TUTORIAL, step = currentStep.stepIndex)
+    }
     var showCompletionDialog by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
     var tutorialNotice by remember { mutableStateOf<GameNotice?>(null) }

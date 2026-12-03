@@ -3,15 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#293130" />
-    <!-- Local development default. Replace with wss://…/ws when publishing this site. -->
+    <meta name="theme-color" content="#EAECE6" />
+    <!-- Set to the same backend as the native release. Local development may use ws:// on localhost. -->
     <meta
       name="fivelinks-server-url"
       content="wss://fivelinks-server.onrender.com/ws"
     />
     <title>FiveLink</title>
-    <link rel="icon" type="image/png" href="favicon.png" />
-    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="composeResources/fivelinks_cmp.app.shared.generated.resources/drawable/fivelink_app_icon.png" />
+    <link rel="apple-touch-icon" href="composeResources/fivelinks_cmp.app.shared.generated.resources/drawable/fivelink_app_icon.png" />
     <link type="text/css" rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -27,8 +27,8 @@
     <script defer src="vendor/qrcode-generator-2.0.4.js"></script>
     <script defer src="alliance-qr.js"></script>
     <!-- Shown while the app loads; Compose takes over the page once it starts. -->
-    <div class="splash" role="presentation">
-      <img src="splash-icon.png" alt="" width="97" height="134" />
+    <div id="app-splash" class="splash" role="status" aria-label="Đang tải Five Links">
+      <img src="composeResources/fivelinks_cmp.app.shared.generated.resources/drawable/fivelink_app_icon.png" alt="" width="128" height="128" />
       <div class="spinner"></div>
     </div>
     <script type="application/javascript" src="webApp.js"></script>

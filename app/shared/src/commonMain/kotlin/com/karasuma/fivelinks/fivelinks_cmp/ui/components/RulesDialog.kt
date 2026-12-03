@@ -120,7 +120,7 @@ fun RulesDialog(
                     sealDrawable = Res.drawable.seal_ran_men,
                     tagColor = TamThaiSon,
                     title = "2 thẻ liền bậc cùng bộ",
-                    text = "Kích hoạt Rạn Men gỡ 1 quân chưa khóa (thứ tự 10 → P → L → Ấ)."
+                    text = "Gỡ 1 quân chưa khóa bằng hai thẻ liền bậc cùng bộ. Cuối dãy là 10 → thẻ quyền năng → P → L → Ấ. Ấ cũng nối với 2."
                 )
                 RuleItem(
                     tag = "HỎA BIẾN",

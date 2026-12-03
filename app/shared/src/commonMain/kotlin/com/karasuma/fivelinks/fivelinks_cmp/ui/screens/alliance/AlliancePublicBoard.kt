@@ -21,6 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import com.karasuma.fivelinks.fivelinks_cmp.online.AllianceLink
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,14 +37,25 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
 import com.karasuma.fivelinks.fivelinks_cmp.online.ConnectionState
 import com.karasuma.fivelinks.fivelinks_cmp.online.OnlineAllianceSpectator
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.AlliancePublicView
-import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceSeries
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.ChuDauScreenFrame
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.PorcelainRelaySaucer
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.PorcelainScoreRail
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.PorcelainSurfacePanel
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.displayName
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.porcelainLabel
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauCalligraphyFont
 import kotlinx.coroutines.delay
+
+@Composable
+internal fun CopyAllianceLink(link: AllianceLink, base: String?, label: String) {
+    val clipboard = LocalClipboardManager.current
+    val value = base?.let(link::url) ?: link.id
+    var copied by remember(value) { mutableStateOf(false) }
+    TextButton(onClick = {
+        clipboard.setText(AnnotatedString(value))
+        copied = true
+    }) { Text(if (copied) "Đã sao chép" else if (base != null) label else "Sao chép mã ${link.id}") }
+}
 
 @Composable
 internal fun AllianceSpectatorScreen(
@@ -92,7 +106,6 @@ internal fun AllianceSpectatorScreen(
                     color = MaterialTheme.colorScheme.secondary,
                 )
             }
-            snapshot.series?.let { AllianceSeriesScore(it) }
             PorcelainSurfacePanel(
                 modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
             ) {
@@ -124,36 +137,6 @@ internal fun AllianceSpectatorScreen(
                 }
                 AlliancePublicBoard(view)
                 AllianceTimeline(view.players, spectator.timeline.takeLast(12).asReversed())
-            }
-        }
-    }
-}
-
-@Composable
-internal fun AllianceSeriesScore(series: AllianceSeries) {
-    PorcelainSurfacePanel(
-        modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = "Tỷ số loạt · Đỏ ${series.redWins} – ${series.blueWins} Xanh",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (series.ended) {
-                Text(
-                    text = when {
-                        series.redWins >= 2 -> "Đội Đỏ thắng loạt đấu"
-                        series.blueWins >= 2 -> "Đội Xanh thắng loạt đấu"
-                        else -> "Loạt đấu dừng giữa chừng"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
             }
         }
     }
@@ -243,10 +226,10 @@ internal fun AllianceTimeline(players: List<Player>, events: List<AllianceEvent>
             )
             for (event in events) {
                 val description = when (event) {
-                    is AllianceEvent.ContributionPlaced -> "${name(event.reserve.contributorId)} đặt ${event.reserve.card} lên Đĩa Trà Tiếp Sức"
+                    is AllianceEvent.ContributionPlaced -> "${name(event.reserve.contributorId)} đặt ${event.reserve.card.porcelainLabel()} lên Đĩa Trà Tiếp Sức"
                     is AllianceEvent.SupportReturned -> "${name(event.reserve.contributorId)} thu lại thẻ Tiếp sức"
-                    is AllianceEvent.SupportConsumed -> "Đội ${event.team.displayName()} dùng ${event.reserve.card} Tiếp sức"
-                    is AllianceEvent.CardsPlayed -> "${name(event.actorId)} hạ ${event.cards.joinToString()}"
+                    is AllianceEvent.SupportConsumed -> "Đội ${event.team.displayName()} dùng ${event.reserve.card.porcelainLabel()} Tiếp sức"
+                    is AllianceEvent.CardsPlayed -> "${name(event.actorId)} hạ ${event.cards.joinToString { it.porcelainLabel() }}"
                     is AllianceEvent.ChipPlaced -> "Đội ${event.team.displayName()} họa quân gốm"
                     is AllianceEvent.ChipsRemoved -> "Rạn men gỡ ${event.positions.size} quân"
                     is AllianceEvent.SequenceCompleted -> "Đội ${event.sequence.team.displayName()} kết 1 Mạch Ngũ Liên"

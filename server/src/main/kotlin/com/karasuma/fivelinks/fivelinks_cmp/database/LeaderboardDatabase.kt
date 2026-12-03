@@ -7,9 +7,6 @@ import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.slf4j.LoggerFactory
 import java.io.File
-import java.net.URI
-import java.net.URLDecoder
-import java.nio.charset.StandardCharsets
 import java.sql.Connection
 import javax.sql.DataSource
 
@@ -24,8 +21,7 @@ class LeaderboardDatabase(
     } else {
         connectionString
             ?.takeIf { it.isNotBlank() }
-            ?: System.getenv("DATABASE_URL")?.takeIf { it.isNotBlank() }
-            ?: System.getenv("NEON_DATABASE_URL")?.takeIf { it.isNotBlank() }
+            ?: sharedPostgresUrl(System::getenv)
             ?: loadDotEnvDatabaseUrl()
     }
 
@@ -90,51 +86,6 @@ class LeaderboardDatabase(
             logger.warn("Verified leaderboard database unavailable ({})", e.javaClass.simpleName)
             dataSource = null
         }
-    }
-
-    private data class ParsedJdbcConfig(
-        val jdbcUrl: String,
-        val username: String?,
-        val password: String?,
-    )
-
-    private fun parsePostgresUrl(rawUrl: String): ParsedJdbcConfig {
-        val trimmed = rawUrl.trim()
-        val normalized = when {
-            trimmed.startsWith("jdbc:postgresql://") -> trimmed.removePrefix("jdbc:")
-            trimmed.startsWith("postgres://") -> "postgresql://" + trimmed.removePrefix("postgres://")
-            else -> trimmed
-        }
-        if (!normalized.startsWith("postgresql://")) {
-            return ParsedJdbcConfig(jdbcUrl = trimmed, username = null, password = null)
-        }
-
-        val uri = URI(normalized)
-        val userInfo = uri.rawUserInfo
-        val username = userInfo?.substringBefore(':')?.let { URLDecoder.decode(it, StandardCharsets.UTF_8) }
-        val password = userInfo?.substringAfter(':', "")?.takeIf { it.isNotEmpty() }
-            ?.let { URLDecoder.decode(it, StandardCharsets.UTF_8) }
-
-        val host = uri.host ?: "localhost"
-        val port = if (uri.port > 0) uri.port else 5432
-        val path = uri.path?.takeIf { it.isNotEmpty() } ?: "/neondb"
-
-        // Filter out libpq-only parameters like channel_binding that pgjdbc does not use
-        val supportedParams = uri.rawQuery
-            ?.split("&")
-            ?.filter { param ->
-                val key = param.substringBefore('=').lowercase()
-                key != "channel_binding" && key.isNotBlank()
-            }
-            ?.joinToString("&")
-            .orEmpty()
-
-        val queryPart = if (supportedParams.isNotEmpty()) "?$supportedParams" else "?sslmode=require"
-        return ParsedJdbcConfig(
-            jdbcUrl = "jdbc:postgresql://$host:$port$path$queryPart",
-            username = username,
-            password = password
-        )
     }
 
     private fun initSchema(ds: DataSource) {

@@ -9,8 +9,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import com.karasuma.fivelinks.fivelinks_cmp.domain.Card
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Rank
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Suit
+import com.karasuma.fivelinks.fivelinks_cmp.domain.isJack
+import com.karasuma.fivelinks.fivelinks_cmp.domain.isTwoEyedJack
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
@@ -55,7 +58,7 @@ fun Suit.color(): Color = if (isRed()) TamThaiSon else CobaltMid
 /**
  * Hoàng Triều Chu Đậu porcelain rank label:
  * 2–10, P (Phượng / Queen), L (Long / King), Ấ (Ấn / Ace), J (Power Tile).
- * Preserves natural ascending hierarchy (10 -> Phượng -> Long -> Ấn) for Phối Men connectors.
+ * The two power tile roles share the rank between 10 and Phượng.
  */
 fun Rank.shortName(): String = when (this) {
     Rank.ACE -> "Ấ"
@@ -82,6 +85,15 @@ fun Rank.porcelainName(): String = when (this) {
 }
 
 fun Rank.isRoyalChuDau(): Boolean = this == Rank.QUEEN || this == Rank.KING || this == Rank.ACE
+
+internal fun Card.porcelainLabel(): String {
+    val name = when {
+        isTwoEyedJack() -> "Phóng Bút"
+        isJack() -> "Rạn Men"
+        else -> rank.porcelainName()
+    }
+    return "$name ${suit.tuQuyName()}"
+}
 
 /**
  * Renders the genuine hand-painted 15th-century Vietnamese Chu Đậu ink-wash Tứ Quý

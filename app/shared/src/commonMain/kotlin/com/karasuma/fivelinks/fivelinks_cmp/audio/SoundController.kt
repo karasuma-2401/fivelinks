@@ -237,7 +237,11 @@ object SoundSynthesizer {
     }
 
     @OptIn(ExperimentalEncodingApi::class)
-    fun toWavDataUri(samples: ShortArray, sampleRate: Int = SAMPLE_RATE): String {
+    fun toWavDataUri(samples: ShortArray, sampleRate: Int = SAMPLE_RATE): String =
+        "data:audio/wav;base64," + Base64.encode(toWavBytes(samples, sampleRate))
+
+    fun toWavBytes(samples: ShortArray, sampleRate: Int = SAMPLE_RATE): ByteArray {
+        require(sampleRate > 0)
         val dataSize = samples.size * 2
         val wav = ByteArray(44 + dataSize)
         fun writeAscii(offset: Int, s: String) {
@@ -269,7 +273,7 @@ object SoundSynthesizer {
         for (i in samples.indices) {
             writeShortLE(44 + i * 2, samples[i].toInt())
         }
-        return "data:audio/wav;base64," + Base64.encode(wav)
+        return wav
     }
 }
 
