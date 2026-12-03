@@ -38,6 +38,15 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class) // the test scheduler's time source
 class GameServerTest {
 
+    @Test
+    fun forfeitSelectsTheOpposingTeamForEverySeat() {
+        val seats = listOf(Team.RED, Team.BLUE, Team.RED, Team.BLUE)
+        seats.forEach { loser ->
+            val expected = if (loser == Team.RED) Team.BLUE else Team.RED
+            assertEquals(expected, opposingTeam(seats, loser))
+        }
+    }
+
     private fun TestScope.newServer() =
         GameServer(backgroundScope, OnlineConfig(), testScheduler.timeSource, Random(7))
 

@@ -11,6 +11,7 @@ val debugOnlineServerUrl = providers.gradleProperty("onlineDebugServerUrl")
     .orElse("ws://localhost:8080/ws")
 val releaseOnlineServerUrl = providers.gradleProperty("onlineReleaseServerUrl")
     .orElse("")
+val onlineShareWebUrl = providers.gradleProperty("onlineShareWebUrl").orElse("")
 
 fun buildConfigString(value: String): String =
     "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
@@ -56,6 +57,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 2
         versionName = "1.0.1"
+        buildConfigField("String", "ONLINE_SHARE_WEB_URL", buildConfigString(onlineShareWebUrl.get()))
     }
     signingConfigs {
         if (!releaseStorePath.isNullOrBlank() && rootProject.file(releaseStorePath).exists()) {

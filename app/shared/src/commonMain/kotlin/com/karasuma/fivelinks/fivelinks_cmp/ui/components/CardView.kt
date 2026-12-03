@@ -3,6 +3,8 @@ package com.karasuma.fivelinks.fivelinks_cmp.ui.components
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,13 +27,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -39,17 +50,32 @@ import androidx.compose.ui.unit.sp
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Card
 import com.karasuma.fivelinks.fivelinks_cmp.domain.isJack
 import com.karasuma.fivelinks.fivelinks_cmp.domain.isTwoEyedJack
-import com.karasuma.fivelinks.fivelinks_cmp.domain.vietnameseName
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauSerifFamily
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltWash
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaBienEmber
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenRanTeaInk
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauBase
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.PorcelainRim
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.PureWhite
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.VanhNauSoCoLa
+import fivelinks_cmp.app.shared.generated.resources.Res
+import fivelinks_cmp.app.shared.generated.resources.art_phong_but
+import fivelinks_cmp.app.shared.generated.resources.art_ran_men
+import org.jetbrains.compose.resources.painterResource
 
 val HandCardWidth = 68.dp
 
 /**
- * Flat card face in the reference style: coral for red suits, charcoal for
- * black suits, white print. Every measure derives from [width]; text is
- * converted from dp so the system font scale can never overflow the card.
+ * Authentic 15th-century Vietnamese Chu Đậu porcelain tile-card face:
+ * - Standard tiles rest on luminous Men Tro Trấu ash-glaze with tea-rubbed Men Rạn crackle,
+ *   Serif numerals, and genuine hand-painted Tứ Quý brushwork (`Hoa Mai / Hoa Cúc / Lá Trúc / Tán Tùng`).
+ * - Two-eyed Jacks render as **PHÓNG BÚT** (hand-painted calligraphy brush & swirling cobalt ink bloom).
+ * - One-eyed Jacks render as **RẠN MEN** (hand-painted Tam Thái ceramic disc splitting along cobalt crackle veins).
  */
 @Composable
 fun PlayingCardFace(
@@ -58,57 +84,213 @@ fun PlayingCardFace(
     modifier: Modifier = Modifier,
     showJackRole: Boolean = true
 ) {
+    if (showJackRole && card.isJack()) {
+        ChuDauPowerTileFace(
+            isWild = card.isTwoEyedJack(),
+            width = width,
+            modifier = modifier
+        )
+        return
+    }
+
     val density = LocalDensity.current
-    val indexRankSize = with(density) { (width * 0.27f).toSp() }
-    val cornerRankSize = with(density) { (width * 0.17f).toSp() }
-    val shape = RoundedCornerShape(width * 0.14f)
-    val edge = FiveLinksTheme.colors.cardEdge
+    val indexRankSize = with(density) { (width * 0.25f).toSp() }
+    val cornerRankSize = with(density) { (width * 0.16f).toSp() }
+    val royalLabelSize = with(density) { (width * 0.125f).toSp() }
+    val shape = RoundedCornerShape(width * 0.12f)
+    val rimColor = FiveLinksTheme.colors.cardEdge
+    val isRoyal = card.rank.isRoyalChuDau()
 
     Box(
         modifier = modifier
-            .size(width, width * 1.5f)
+            .size(width, width * 1.48f)
             .clip(shape)
-            .background(card.suit.cardBackground())
-            .then(if (edge.alpha > 0f) Modifier.border(1.dp, edge, shape) else Modifier)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(PureWhite, MenTroTrauLight, MenTroTrauBase)
+                )
+            )
+            .border(1.dp, rimColor, shape)
     ) {
+        // Tea-rubbed Men Rạn crackle + subtle inner ceramic hairline (double rim for Royal Phượng/Long/Ấn)
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawMenRanCrackle(alpha = if (isRoyal) 0.16f else 0.13f)
+            val inset = 2.8.dp.toPx()
+            drawRoundRect(
+                color = card.suit.color().copy(alpha = if (isRoyal) 0.34f else 0.18f),
+                topLeft = Offset(inset, inset),
+                size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                cornerRadius = CornerRadius((width * 0.08f).toPx()),
+                style = Stroke(width = if (isRoyal) 0.85.dp.toPx() else 0.65.dp.toPx())
+            )
+        }
+
         CardIndex(
             card = card,
             rankSize = indexRankSize,
-            suitSize = width * 0.17f,
+            suitSize = width * 0.19f,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = width * 0.08f, top = width * 0.07f)
+                .padding(start = width * 0.09f, top = width * 0.08f)
         )
 
-        if (showJackRole && card.isJack()) {
-            // A jack's centre shows what it does instead of its suit.
-            LineIconView(
-                icon = card.jackRoleIcon(),
-                color = card.suit.color(),
+        SuitVector(
+            suit = card.suit,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .size(width * 0.56f),
+            color = card.suit.color()
+        )
+
+        if (isRoyal && width >= 52.dp) {
+            Text(
+                text = card.rank.porcelainName(),
+                fontFamily = ChuDauSerifFamily,
+                fontSize = royalLabelSize,
+                lineHeight = royalLabelSize * 1.05f,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.3.sp,
+                color = card.suit.color().copy(alpha = 0.80f),
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(width * 0.36f)
-            )
-        } else {
-            SuitVector(
-                suit = card.suit,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(width * 0.4f),
-                color = card.suit.color()
+                    .align(Alignment.BottomStart)
+                    .padding(start = width * 0.10f, bottom = width * 0.085f)
             )
         }
 
         CardIndex(
             card = card,
             rankSize = cornerRankSize,
-            suitSize = width * 0.11f,
+            suitSize = width * 0.13f,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = width * 0.08f, bottom = width * 0.07f)
+                .padding(end = width * 0.09f, bottom = width * 0.08f)
                 .rotate(180f)
         )
     }
+}
+
+@Composable
+private fun ChuDauPowerTileFace(
+    isWild: Boolean,
+    width: Dp,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val cornerSize = with(density) { (width * 0.11f).toSp() }
+    val subSize = with(density) { (width * 0.105f).toSp() }
+    val shape = RoundedCornerShape(width * 0.12f)
+    val accentColor = if (isWild) CobaltMid else TamThaiSon
+    val outerRim = if (isWild) CobaltInkDeep else VanhNauSoCoLa
+
+    Box(
+        modifier = modifier
+            .size(width, width * 1.48f)
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(PureWhite, MenTroTrauLight, MenTroTrauBase)
+                )
+            )
+            .border(1.3.dp, outerRim.copy(alpha = 0.85f), shape)
+    ) {
+        // Chỉ Lam Đôi / Tam Thái double inner ceramic frame + Men Rạn crackle
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawMenRanCrackle(alpha = if (isWild) 0.14f else 0.22f)
+            val inset = 3.dp.toPx()
+            drawRoundRect(
+                color = accentColor.copy(alpha = 0.55f),
+                topLeft = Offset(inset, inset),
+                size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                cornerRadius = CornerRadius((width * 0.08f).toPx()),
+                style = Stroke(width = 0.8.dp.toPx())
+            )
+        }
+
+        // Top-left compact seal stays 100% visible even when cards are fanned in hand
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = width * 0.085f, top = width * 0.08f),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Text(
+                text = if (isWild) "PHÓNG" else "RẠN",
+                fontFamily = ChuDauSerifFamily,
+                fontSize = cornerSize,
+                lineHeight = cornerSize * 1.05f,
+                fontWeight = FontWeight.Bold,
+                color = if (isWild) CobaltInkDeep else TamThaiSon,
+                maxLines = 1,
+                softWrap = false
+            )
+            Text(
+                text = if (isWild) "BÚT" else "MEN",
+                fontFamily = ChuDauSerifFamily,
+                fontSize = cornerSize,
+                lineHeight = cornerSize * 1.05f,
+                fontWeight = FontWeight.Bold,
+                color = if (isWild) CobaltMid else VanhNauSoCoLa,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+
+        Image(
+            painter = painterResource(if (isWild) Res.drawable.art_phong_but else Res.drawable.art_ran_men),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(top = width * 0.06f)
+                .size(width * 0.64f)
+        )
+
+        Text(
+            text = if (isWild) "Điểm Tự Do" else "Gỡ Quân",
+            fontFamily = ChuDauSerifFamily,
+            fontSize = subSize,
+            lineHeight = subSize * 1.15f,
+            fontWeight = FontWeight.Bold,
+            color = if (isWild) CobaltWash else VanhNauSoCoLa,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = width * 0.075f)
+        )
+    }
+}
+
+internal fun DrawScope.drawMenRanCrackle(alpha: Float) {
+    val w = size.width
+    val h = size.height
+    val crackle = Path().apply {
+        moveTo(0f, h * 0.22f)
+        lineTo(w * 0.32f, h * 0.29f)
+        lineTo(w * 0.66f, h * 0.15f)
+        lineTo(w, h * 0.26f)
+
+        moveTo(w * 0.32f, h * 0.29f)
+        lineTo(w * 0.42f, h * 0.58f)
+        lineTo(w * 0.18f, h * 0.78f)
+        lineTo(0f, h * 0.72f)
+
+        moveTo(w * 0.42f, h * 0.58f)
+        lineTo(w * 0.80f, h * 0.52f)
+        lineTo(w, h * 0.63f)
+
+        moveTo(w * 0.18f, h * 0.78f)
+        lineTo(w * 0.58f, h * 0.89f)
+        lineTo(w, h * 0.84f)
+    }
+    drawPath(
+        path = crackle,
+        color = MenRanTeaInk.copy(alpha = alpha),
+        style = Stroke(width = 0.75f)
+    )
 }
 
 @Composable
@@ -124,15 +306,16 @@ private fun CardIndex(
     ) {
         Text(
             text = card.rank.shortName(),
+            fontFamily = ChuDauSerifFamily,
             fontSize = rankSize,
             lineHeight = rankSize,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-0.5).sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.4).sp,
             color = card.suit.color(),
             maxLines = 1,
             softWrap = false
         )
-        Spacer(modifier = Modifier.height(suitSize * 0.2f))
+        Spacer(modifier = Modifier.height(suitSize * 0.14f))
         SuitVector(
             suit = card.suit,
             modifier = Modifier.size(suitSize),
@@ -140,13 +323,6 @@ private fun CardIndex(
         )
     }
 }
-
-/**
- * What a jack does: sparkle for a two-eyed jack (place anywhere), crosshair for a
- * one-eyed jack (snipe). It sits in the part of the card that stays visible while
- * the hand overlaps; the rules dialog explains both.
- */
-private fun Card.jackRoleIcon(): LineIcon = if (isTwoEyedJack()) LineIcon.Sparkle else LineIcon.Crosshair
 
 @Composable
 fun HandCardView(
@@ -160,34 +336,52 @@ fun HandCardView(
     enabled: Boolean = true,
     onClick: () -> Unit = {}
 ) {
+    val reduceMotion = LocalReduceMotion.current
+    val targetLift = if (isSelected) (-14).dp else 0.dp
     val lift by animateDpAsState(
-        targetValue = if (isSelected) (-16).dp else 0.dp,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)
+        targetValue = targetLift,
+        animationSpec = if (reduceMotion) spring(stiffness = Spring.StiffnessHigh) else spring(
+            dampingRatio = 0.7f,
+            stiffness = Spring.StiffnessMediumLow
+        )
     )
-    val shape = RoundedCornerShape(width * 0.14f)
+    val shape = RoundedCornerShape(width * 0.12f)
     val (borderWidth, borderColor) = when {
-        isCraftHighlight -> 2.5.dp to GoldAccent
-        isGuided -> 2.5.dp to GoldAccent
-        isSelected -> 2.dp to PureWhite
-        else -> 1.dp to PureWhite.copy(alpha = 0.16f)
+        isCraftHighlight -> 2.3.dp to HoaBienEmber
+        isGuided -> 2.3.dp to CobaltMid
+        isSelected -> 2.2.dp to CobaltInkDeep
+        else -> 1.dp to PorcelainRim
     }
 
     val cardDesc = buildString {
-        append("Lá bài ${card.rank.vietnameseName()} ${card.suit.vietnameseName()}")
+        if (card.isJack()) {
+            append(if (card.isTwoEyedJack()) "Thẻ Phóng Bút, điểm men tự do" else "Thẻ Rạn Men, gỡ quân đối thủ")
+        } else {
+            append("Thẻ mẫu ${card.rank.porcelainName()} ${card.suit.tuQuyName()}")
+        }
         if (isSelected) append(", đang chọn")
-        if (isDead) append(", bài chết có thể đổi")
+        if (isDead) append(", thẻ hết ô có thể đổi")
         if (!enabled) append(", chưa tới lượt")
     }
 
+    // Physical thick glazed ceramic tile (3dp stoneware bottom bevel lip + specular top edge)
+    val bevelColor = when {
+        isCraftHighlight -> HoaBienEmber.copy(alpha = 0.72f)
+        isSelected -> CobaltInkDeep.copy(alpha = 0.75f)
+        else -> VanhNauSoCoLa.copy(alpha = 0.42f)
+    }
     Box(
         modifier = modifier
-            .offset(y = lift)
+            .offset(y = if (reduceMotion) targetLift else lift)
             .shadow(
                 elevation = if (isSelected || isGuided) 14.dp else 5.dp,
                 shape = shape,
-                ambientColor = if (isGuided) GoldAccent else Color.Black,
-                spotColor = if (isGuided) GoldAccent else Color.Black
+                ambientColor = if (isSelected || isGuided) CobaltInkDeep else Color.Black.copy(alpha = 0.45f),
+                spotColor = if (isSelected || isGuided) CobaltInkDeep else Color.Black.copy(alpha = 0.55f)
             )
+            .clip(shape)
+            .background(bevelColor)
+            .padding(bottom = 3.dp)
             .semantics {
                 this.contentDescription = cardDesc
                 this.role = Role.Button
@@ -206,19 +400,21 @@ fun HandCardView(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(Color.Black.copy(alpha = 0.5f))
+                    .clip(shape)
+                    .background(Color(0xFF1A1512).copy(alpha = 0.56f))
             ) {
                 val deadSize = with(LocalDensity.current) { (width * 0.13f).toSp() }
                 Text(
-                    text = "CHẾT",
+                    text = "ĐỔI",
+                    fontFamily = ChuDauSerifFamily,
                     fontSize = deadSize,
                     lineHeight = deadSize,
-                    fontWeight = FontWeight.Black,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
-                    color = PureWhite,
+                    color = MenTroTrauLight,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(start = width * 0.08f, bottom = width * 0.12f)
+                        .padding(start = width * 0.09f, bottom = width * 0.12f)
                 )
             }
         }
@@ -231,14 +427,14 @@ fun HandCardView(
     }
 }
 
-/** Small card (rank over suit) used inline in banners and the tactical bar. */
+/** Small glazed porcelain tile used inline in banners and the Phối Men bar. */
 @Composable
 fun MiniCard(
     card: Card,
     modifier: Modifier = Modifier,
     width: Dp = 26.dp
 ) {
-    val shape = RoundedCornerShape(width * 0.22f)
+    val shape = RoundedCornerShape(width * 0.18f)
     val edge = FiveLinksTheme.colors.cardEdge
     Box(
         modifier = modifier
@@ -251,7 +447,10 @@ fun MiniCard(
     }
 }
 
-/** Rank + suit printed on a board cell; the cell itself paints the card stock. */
+/**
+ * Rank + hand-painted Tứ Quý emblem printed on a clean Men Tro Trấu 10×10 board tile
+ * (2-tier legibility: generous Lưu Bạch breathing room inside tiny 32dp tiles).
+ */
 @Composable
 fun BoardCellCardView(
     card: Card,
@@ -266,6 +465,7 @@ fun BoardCellCardView(
     ) {
         Text(
             text = card.rank.shortName(),
+            fontFamily = ChuDauSerifFamily,
             fontSize = rankSize,
             lineHeight = rankSize,
             fontWeight = FontWeight.Bold,
@@ -274,10 +474,10 @@ fun BoardCellCardView(
             maxLines = 1,
             softWrap = false
         )
-        Spacer(modifier = Modifier.height(cellSize * 0.05f))
+        Spacer(modifier = Modifier.height(cellSize * 0.04f))
         SuitVector(
             suit = card.suit,
-            modifier = Modifier.size(cellSize * 0.24f),
+            modifier = Modifier.size(cellSize * 0.34f),
             color = card.suit.color()
         )
     }

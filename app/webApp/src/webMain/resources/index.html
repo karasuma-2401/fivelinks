@@ -15,6 +15,17 @@
     <link type="text/css" rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <dialog id="alliance-invite-qr" aria-labelledby="alliance-invite-qr-title" class="alliance-invite">
+      <form method="dialog">
+        <h2 id="alliance-invite-qr-title">Mời vào phòng Liên minh</h2>
+        <img id="alliance-invite-qr-image" alt="Mã QR của link mời vào phòng" hidden />
+        <p id="alliance-invite-qr-error" hidden>Không tạo được mã QR. Bạn có thể dùng link bên dưới.</p>
+        <p><a id="alliance-invite-qr-link"></a></p>
+        <button autofocus>Đóng</button>
+      </form>
+    </dialog>
+    <script defer src="vendor/qrcode-generator-2.0.4.js"></script>
+    <script defer src="alliance-qr.js"></script>
     <!-- Shown while the app loads; Compose takes over the page once it starts. -->
     <div class="splash" role="presentation">
       <img src="splash-icon.png" alt="" width="97" height="134" />

@@ -7,7 +7,7 @@ data class GameConfig(
     val playerCount: Int,
     val teamsByPlayerIndex: List<Team>,
     val handSize: Int = handSizeForPlayerCount(playerCount),
-    val sequenceToWin: Int = sequenceToWinForPlayerCount(teamsByPlayerIndex.size),
+    val sequenceToWin: Int = sequenceToWinForPlayerCount(teamsByPlayerIndex.toSet().size),
     val seed: Long = 0,
     val enableTacticalCrafting: Boolean = false
 ) {

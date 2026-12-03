@@ -6,7 +6,7 @@ object GameEngine {
         players: List<Player>
     ): GameState {
         require(players.size == config.playerCount) { "Invalid number of players"}
-        require(players.toSet().size == players.size) { "Players must be unique" }
+        require(players.map { it.id }.toSet().size == players.size) { "Player IDs must be unique" }
         var deck: Deck = Deck.twoShuffleDeck(config.seed)
         val hands = mutableMapOf<PlayerId, Hand>()
 
@@ -81,13 +81,7 @@ object GameEngine {
             lastMove = move,
             discard = state.discard.plus(move.card)
         )
-        val newSeqs = SequenceDetector.findSequence(placed, player.team)
-        val withSeqs = if (newSeqs.isEmpty()) placed else placed.copy(completedSequence = placed.completedSequence.plus(newSeqs))
-
-        val winner = WinDetector.detect(withSeqs)
-        val finalState = if (winner != null) withSeqs.copy(winner = winner) else withSeqs
-
-        return if (winner != null) finalState else advanceTurn(finalState)
+        return finishPlacement(placed, player.team)
     }
 
     fun applyRemove(state: GameState, move: Move.Remove): GameState {
@@ -137,13 +131,18 @@ object GameEngine {
             lastMove = move,
             discard = state.discard.plus(cardsToDiscard)
         )
-        val newSeqs = SequenceDetector.findSequence(placed, player.team)
+        return finishPlacement(placed, player.team)
+    }
+
+    internal fun finishPlacement(placed: GameState, team: Team): GameState {
+        val scored = scorePlacement(placed, team)
+        return if (scored.winner != null) scored else advanceTurn(scored)
+    }
+
+    internal fun scorePlacement(placed: GameState, team: Team): GameState {
+        val newSeqs = SequenceDetector.findSequence(placed, team)
         val withSeqs = if (newSeqs.isEmpty()) placed else placed.copy(completedSequence = placed.completedSequence.plus(newSeqs))
-
-        val winner = WinDetector.detect(withSeqs)
-        val finalState = if (winner != null) withSeqs.copy(winner = winner) else withSeqs
-
-        return if (winner != null) finalState else advanceTurn(finalState)
+        return withSeqs.copy(winner = WinDetector.detect(withSeqs))
     }
 
     fun applyCraftRemove(state: GameState, move: Move.CraftRemove): GameState {
@@ -196,7 +195,10 @@ object GameEngine {
         return drawn to currentDeck
     }
 
-    fun legalMoves(state: GameState, playerId: PlayerId): List<Move> {
+    fun legalMoves(state: GameState, playerId: PlayerId): List<Move> =
+        legalMoves(state, playerId, allTacticalCombinations = false)
+
+    internal fun legalMoves(state: GameState, playerId: PlayerId, allTacticalCombinations: Boolean): List<Move> {
         if (state.isGameOver) return emptyList()
         val player = state.players.firstOrNull { it.id == playerId } ?: return emptyList()
         if (state.currentPlayer.id != playerId) return emptyList()
@@ -236,13 +238,15 @@ object GameEngine {
         if (state.config.enableTacticalCrafting) {
             val hand = state.handOf(player)
             // Tactical: Straight Flush (Divine Wipe)
-            val sf = TacticalPatterns.findStraightFlush(hand)
-            if (sf != null) {
-                moves += Move.DivineWipe(player.id, sf)
+            val flushes = if (allTacticalCombinations) TacticalPatterns.findStraightFlushes(hand)
+            else listOfNotNull(TacticalPatterns.findStraightFlush(hand))
+            for (flush in flushes) {
+                moves += Move.DivineWipe(player.id, flush)
             }
 
             // Tactical: Pairs -> CraftPlace
-            val pairs = TacticalPatterns.findPairs(hand)
+            val pairs = if (allTacticalCombinations) TacticalPatterns.findAllPairs(hand)
+            else TacticalPatterns.findPairs(hand)
             if (pairs.isNotEmpty()) {
                 val openPositions = BoardPosition.all.filter { pos ->
                     !state.board.isCorner(pos) && !state.chips.contains(pos)

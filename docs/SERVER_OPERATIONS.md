@@ -21,16 +21,28 @@ Tài liệu này cung cấp toàn bộ hướng dẫn cấu hình, vận hành, 
 | `PORT` | Integer | `8080` | Cổng lắng nghe HTTP & WebSocket. Tiêu chuẩn trên Cloud Run / Heroku / Container. |
 | `HOST` | String | `0.0.0.0` | Địa chỉ mạng bind socket. |
 | `LOG_LEVEL` | String | `INFO` | Mức log hệ thống (`TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR`). |
-| `ALLOWED_ORIGINS` | String | `*` | Danh sách domain được phép kết nối WebSocket từ trình duyệt, phân tách bởi dấu phẩy (vd: `https://fivelinks.app,http://localhost:8080`). Khách vãng lai native (Android, Desktop, iOS không gửi Origin header) luôn được cho phép. |
+| `ALLOWED_ORIGINS` | String | `*` | Danh sách origin WebSocket và HTTP Alliance, phân tách bằng dấu phẩy. Đặt origin Web thực tế khi triển khai. Client native có thể kết nối mà không gửi Origin header. |
 | `MAX_ROOMS` | Integer | `1000` | Số phòng chơi đồng thời tối đa. Vượt quá ngưỡng sẽ phản hồi `SERVER_BUSY`. |
 | `MAX_SESSIONS` | Integer | `5000` | Số phiên người chơi tối đa trên RAM trước khi từ chối bắt tay mới. |
+| `MAX_ALLIANCE_SPECTATORS` | Integer | `16` | Số khán giả được giữ chỗ mỗi phòng Alliance. Dùng `0` để tắt nhận khán giả. |
+| `ALLIANCE_DATABASE_JDBC_URL` | String | Trống | PostgreSQL dành cho danh tính khách, ledger, thống kê, replay và thử thách. |
+| `ALLIANCE_DATABASE_USER` | String | Trống | Tài khoản PostgreSQL có quyền migration và đọc/ghi trên database Alliance. |
+| `ALLIANCE_DATABASE_PASSWORD` | Secret | Trống | Credential database từ kho secrets của môi trường triển khai. |
 | `TURN_TIME_SECONDS` | Long | `60` | Thời gian tối đa (giây) cho một lượt đánh trước khi hệ thống tự động bỏ lượt (`Pass`). |
 | `RECONNECT_GRACE_SECONDS`| Long | `60` | Thời gian ân hạn (giây) chờ người chơi kết nối lại trước khi xử thua (`FORFEIT_DISCONNECTED`). |
 | `WAITING_ROOM_TTL_MINUTES`| Long | `10` | Thời gian sống (phút) của phòng đang chờ đối thủ trước khi tự hủy (`RoomCloseReason.EXPIRED`). |
 | `IDLE_SESSION_TTL_MINUTES`| Long | `30` | Thời gian dọn dẹp các session rác không có kết nối socket và không ở trong phòng. |
 | `RATE_LIMIT_ENABLED` | Boolean | `true` | Bật/tắt bộ giới hạn tần suất yêu cầu. |
-| `RATE_LIMIT_PER_MINUTE` | Integer | `120` | Giới hạn số thông điệp mỗi phút trên mỗi kết nối/session. |
-| `MOVE_RATE_LIMIT_PER_SECOND`| Integer | `5` | Giới hạn số nước đi gửi lên mỗi giây để chống spam. |
+| `RATE_LIMIT_PER_MINUTE` | Integer | `300` | Giới hạn số thông điệp mỗi phút trên mỗi kết nối/session. |
+| `MOVE_RATE_LIMIT_PER_SECOND`| Integer | `30` | Giới hạn cho nước đi theo từng giây. |
+
+### Migration và khôi phục Alliance
+
+1. Dừng nhận phòng mới và chờ các ván đang chạy hoàn tất trước khi nâng cấp. Sao lưu PostgreSQL bằng `pg_dump -Fc` và kiểm tra bản sao có thể phục hồi vào database thử bằng `pg_restore`.
+2. Chạy test journal trên database thử. Bản mới áp V001–V005 trong transaction lúc khởi động, sau khi lấy khóa writer. Dùng một tiến trình writer cho mỗi database.
+3. Kiểm tra `/health/readiness`, `/protocol/version`, tạo phòng thử và mở một replay cá nhân. Kiểm tra production dùng TLS và origin Web được phép trước khi mở cho người chơi.
+4. Khi rollback, giữ nguyên database mới để bảo toàn ledger và replay. Khôi phục bản sao vào database khác nếu phiên bản server cũ yêu cầu schema cũ. Tránh đổi database khi còn phòng đang chơi.
+5. Nếu server bị dừng giữa ván, bản mới giữ các mốc đã commit và chốt `ABORTED_SERVER`. Ván đó nằm ngoài thống kê thắng/thua/hòa. Người chơi đăng nhập lại bằng credential cũ để mở lịch sử.
 
 ---
 

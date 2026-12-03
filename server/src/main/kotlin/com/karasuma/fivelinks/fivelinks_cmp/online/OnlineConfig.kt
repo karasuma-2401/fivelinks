@@ -28,6 +28,7 @@ data class OnlineConfig(
     val rateLimitPerMinute: Int = defaultInt("RATE_LIMIT_PER_MINUTE", 300),
     /** Max moves per second per player. */
     val moveRateLimitPerSecond: Int = defaultInt("MOVE_RATE_LIMIT_PER_SECOND", 30),
+    val maxAllianceSpectators: Int = defaultInt("MAX_ALLIANCE_SPECTATORS", 16).coerceAtLeast(0),
 ) {
     fun isOriginAllowed(origin: String?): Boolean {
         if (allowedOrigins.isEmpty() || "*" in allowedOrigins) return true

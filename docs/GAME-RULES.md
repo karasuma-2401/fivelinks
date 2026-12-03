@@ -46,7 +46,7 @@ Người chơi lần lượt đi theo chiều kim đồng hồ. Trong mỗi lư�
 - **Nước đi thường (`Move.Place`):** Đánh 1 lá bài thường (từ 2 đến A, trừ Jack) $\rightarrow$ Đặt 1 quân chip của đội mình vào 1 trong 2 ô tương ứng với lá bài đó trên bàn cờ (nếu ô đó còn trống).
 - **Quân Jack 2 Mắt — Wild Card ($J\clubsuit, J\diamondsuit$):** Cho phép đặt 1 quân chip vào **bất kỳ ô trống nào** trên bàn cờ (trừ 4 ô góc tự do).
 - **Quân Jack 1 Mắt — Anti-Wild / Remove Card ($J\spadesuit, J\heartsuit$):** Cho phép gỡ bỏ **1 quân chip bất kỳ của đối thủ** ra khỏi bàn cờ, **NGOẠI TRỪ** quân chip đó đã nằm trong một chuỗi 5 ô đã hoàn thành (Locked Sequence).
-- **Đổi bài chết (`Move.SwapDeadCard`):** Khi cả 2 ô tương ứng với một lá bài trên tay bạn đều đã bị chiếm bởi các quân chip khác, lá bài đó trở thành "Bài chết" (Dead Card). Bạn có quyền thông báo đổi bài, bỏ lá bài đó đi và rút ngay 1 lá mới mà không mất lượt.
+- **Đổi bài chết (`Move.SwapDeadCard`):** Khi cả 2 ô tương ứng với một lá bài trên tay bạn đều đã bị chiếm bởi các quân chip khác, lá bài đó trở thành "Bài chết" (Dead Card). Nếu bộ bài còn lá, bạn có thể bỏ lá bài đó và rút 1 lá mới; thao tác này kết thúc lượt của bạn.
 
 ### 3.4. Điều kiện chiến thắng
 - Chuỗi 5 ô liên tiếp (Five Links) gồm 5 quân chip cùng màu liền kề nhau theo hàng ngang, hàng dọc hoặc đường chéo.

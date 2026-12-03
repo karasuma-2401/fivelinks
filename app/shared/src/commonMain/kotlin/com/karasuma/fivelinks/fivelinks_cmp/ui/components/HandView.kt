@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -60,7 +62,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.karasuma.fivelinks.fivelinks_cmp.audio.LocalSoundController
@@ -70,11 +77,15 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.GameState
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Hand
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Player
 import com.karasuma.fivelinks.fivelinks_cmp.domain.isJack
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.BrandRed
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.PureWhite
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiLuc
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.primaryColor
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 @Composable
 fun HandView(
@@ -100,6 +111,27 @@ fun HandView(
         return positions.all { gameState.chips.contains(it) } && !gameState.deck.isEmpty()
     }
 
+    // Smart Phối Men discovery: detect craftable pair or suited-connector indices in hand
+    val craftableIndices = remember(hand.cards, gameState.config.enableTacticalCrafting, isInteractive) {
+        if (!isInteractive || !gameState.config.enableTacticalCrafting) return@remember emptySet<Int>()
+        val result = mutableSetOf<Int>()
+        val cards = hand.cards
+        for (i in cards.indices) {
+            if (cards[i].isJack()) continue
+            for (j in i + 1 until cards.size) {
+                if (cards[j].isJack()) continue
+                val sameRank = cards[i].rank == cards[j].rank
+                val suitedConn = cards[i].suit == cards[j].suit &&
+                    abs(cards[i].rank.value - cards[j].rank.value) == 1
+                if (sameRank || suitedConn) {
+                    result += i
+                    result += j
+                }
+            }
+        }
+        result
+    }
+
     val singleSelectedIndex = if (selectedIndices.size == 1) selectedIndices.first() else null
     val deadCardIndex = singleSelectedIndex?.takeIf { isInteractive && isCardDead(hand[it]) }
     // The hand stays visible during the opponent's turn, just quieter.
@@ -108,12 +140,21 @@ fun HandView(
     val vibrationEnabled = LocalVibrationEnabled.current
     val soundController = LocalSoundController.current
 
+    val reduceMotion = LocalReduceMotion.current
     val infiniteTransition = rememberInfiniteTransition()
     val bounceOffset by infiniteTransition.animateFloat(
         initialValue = -8f,
         targetValue = 0f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        )
+    )
+    val fusionPhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         )
     )
@@ -145,16 +186,16 @@ fun HandView(
         ) {
             Button(
                 onClick = { deadCardIndex?.let(onSwapDeadCard) },
-                colors = ButtonDefaults.buttonColors(containerColor = BrandRed, contentColor = PureWhite),
+                colors = ButtonDefaults.buttonColors(containerColor = TamThaiSon, contentColor = MenTroTrauLight),
                 shape = CircleShape,
                 modifier = Modifier
                     .padding(bottom = 6.dp)
                     .height(36.dp)
             ) {
                 Text(
-                    text = "ĐỔI BÀI CHẾT",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    text = "ĐỔI THẺ KHÓA",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
                 )
             }
@@ -177,6 +218,59 @@ fun HandView(
                 val step = if (totalCards > 1) minOf(idealStep, available / (totalCards - 1)) else idealStep
                 val startX = (maxWidth - (cardWidth + step * (totalCards - 1))) / 2
                 val middle = (totalCards - 1) / 2f
+
+                // Hiệu ứng "Hòa Men" (Glaze Fusion Swirl): glowing cobalt-jade/cinnabar ribbon bridging valid Phối Men combos
+                val sortedSelected = selectedIndices.filter { it in hand.cards.indices }.sorted()
+                val validComboKind = if (sortedSelected.size >= 2 && draggingIndex == null && gameState.config.enableTacticalCrafting) {
+                    val chosen = sortedSelected.map { hand.cards[it] }
+                    when {
+                        chosen.size == 2 && chosen.none { it.isJack() } && chosen[0].rank == chosen[1].rank -> 1 // Hợp Đôi (Phóng Bút)
+                        chosen.size == 2 && chosen.none { it.isJack() } && chosen[0].suit == chosen[1].suit &&
+                            abs(chosen[0].rank.value - chosen[1].rank.value) == 1 -> 2 // Liền Mạch (Rạn Men)
+                        chosen.size == 5 && chosen.none { it.isJack() } && chosen.all { it.suit == chosen[0].suit } &&
+                            chosen.map { it.rank.value }.sorted().zipWithNext().all { (a, b) -> b - a == 1 } -> 3 // Hỏa Biến
+                        else -> 0
+                    }
+                } else 0
+                if (validComboKind != 0) {
+                    val glowA = if (validComboKind == 1) CobaltMid else TamThaiSon
+                    val glowB = if (validComboKind == 1) TamThaiLuc else GoldAccent
+                    val pulseAlpha = if (reduceMotion) 0.78f else (0.58f + 0.36f * fusionPhase)
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .zIndex(75f)
+                    ) {
+                        val firstIdx = sortedSelected.first()
+                        val lastIdx = sortedSelected.last()
+                        val x1 = (startX + step * firstIdx + cardWidth / 2f).toPx()
+                        val x2 = (startX + step * lastIdx + cardWidth / 2f).toPx()
+                        val crownY = size.height - (cardWidth * 1.48f).toPx() - 28.dp.toPx()
+                        val midX = (x1 + x2) / 2f
+                        val lift = 26.dp.toPx() + (if (reduceMotion) 0f else sin(fusionPhase * PI.toFloat()) * 4.dp.toPx())
+                        val bridge = Path().apply {
+                            moveTo(x1, crownY)
+                            quadraticTo(midX, crownY - lift, x2, crownY)
+                        }
+                        // Wide translucent watercolor glaze halo
+                        drawPath(
+                            path = bridge,
+                            brush = Brush.horizontalGradient(listOf(glowA.copy(alpha = 0.24f * pulseAlpha), glowB.copy(alpha = 0.36f * pulseAlpha), glowA.copy(alpha = 0.24f * pulseAlpha))),
+                            style = Stroke(width = 11.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                        // Crisp luminous core silk thread
+                        drawPath(
+                            path = bridge,
+                            brush = Brush.horizontalGradient(listOf(glowA.copy(alpha = 0.88f * pulseAlpha), MenTroTrauLight.copy(alpha = 0.94f * pulseAlpha), glowB.copy(alpha = 0.88f * pulseAlpha))),
+                            style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                        // Ceramic glaze pearls at both card crowns & glowing fusion apex
+                        drawCircle(glowA.copy(alpha = 0.90f * pulseAlpha), radius = 3.8.dp.toPx(), center = Offset(x1, crownY))
+                        drawCircle(glowB.copy(alpha = 0.90f * pulseAlpha), radius = 3.8.dp.toPx(), center = Offset(x2, crownY))
+                        drawCircle(MenTroTrauLight.copy(alpha = 0.96f * pulseAlpha), radius = 4.5.dp.toPx(), center = Offset(midX, crownY - lift * 0.50f))
+                        drawCircle(glowB.copy(alpha = 0.48f * pulseAlpha), radius = 9.dp.toPx(), center = Offset(midX, crownY - lift * 0.50f))
+                    }
+                }
 
                 hand.cards.forEachIndexed { index, card ->
                     val isSelected = index in selectedIndices
@@ -350,14 +444,14 @@ fun HandView(
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
-                                    color = BrandRed,
+                                    color = CobaltMid,
                                     shadowElevation = 8.dp
                                 ) {
                                     Text(
                                         text = guideLabel ?: "CHỌN",
                                         fontSize = 10.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = PureWhite,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MenTroTrauLight,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                         letterSpacing = 0.5.sp
                                     )
@@ -365,8 +459,8 @@ fun HandView(
                                 Text(
                                     text = "▼",
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = BrandRed,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CobaltMid,
                                     modifier = Modifier.offset(y = (-3).dp)
                                 )
                             }
@@ -378,31 +472,59 @@ fun HandView(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Whose hand this is (matters in pass-and-play).
+        // Whose hand this is + subtle Smart Phối Men indicator when a combo is ready in hand.
         Row(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), CircleShape)
-                .padding(horizontal = 16.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(
+            Row(
                 modifier = Modifier
-                    .size(10.dp)
                     .clip(CircleShape)
-                    .background(owner.team.primaryColor())
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = owner.name.uppercase(),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.2.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
-            )
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, owner.team.primaryColor().copy(alpha = 0.4f), CircleShape)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                ChipView(
+                    team = owner.team,
+                    animateIn = false,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = owner.name.uppercase(),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
+                )
+            }
+            if (craftableIndices.isNotEmpty() && selectedIndices.isEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(CobaltMid.copy(alpha = 0.11f))
+                        .border(0.9.dp, CobaltMid.copy(alpha = 0.42f), CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    LineIconView(
+                        icon = LineIcon.Sparkle,
+                        color = CobaltMid,
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Text(
+                        text = "Phối Men",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = CobaltMid,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }

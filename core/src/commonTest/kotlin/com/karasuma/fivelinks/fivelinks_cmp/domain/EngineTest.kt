@@ -3,11 +3,29 @@ package com.karasuma.fivelinks.fivelinks_cmp.domain
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProtocolJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class EngineTest {
+
+    @Test
+    fun defaultSequenceTarget_countsTeamsAndPreservesSavedExplicitTarget() {
+        val twoTeams = GameConfig.forPlayer(playerCount = 4, teams = 2)
+        assertEquals(2, twoTeams.sequenceToWin)
+        assertEquals(1, GameConfig.forPlayer(playerCount = 6, teams = 3).sequenceToWin)
+
+        // Existing offline saves encode defaults, including the old explicit value.
+        val saved = ProtocolJson.encodeToString(GameConfig.serializer(), twoTeams.copy(sequenceToWin = 1))
+        assertEquals(1, ProtocolJson.decodeFromString(GameConfig.serializer(), saved).sequenceToWin)
+    }
+
+    @Test
+    fun initialize_rejectsDuplicatePlayerIdsEvenWhenOtherFieldsDiffer() {
+        val players = listOf(Player("same", "One", Team.RED), Player("same", "Two", Team.BLUE))
+        assertFailsWith<IllegalArgumentException> { GameEngine.initialize(GameConfig.soloVsAi(), players) }
+    }
 
     private fun twoPlayers(seed: Long = 42L): GameState {
         val config = GameConfig.soloVsAi(seed)

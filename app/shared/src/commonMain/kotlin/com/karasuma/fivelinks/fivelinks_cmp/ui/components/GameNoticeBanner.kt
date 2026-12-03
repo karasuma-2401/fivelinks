@@ -88,10 +88,10 @@ private fun NoticePill(notice: GameNotice) {
     Row(
         modifier = Modifier
             .padding(horizontal = 20.dp)
-            .shadow(if (isNight) 0.dp else 12.dp, CircleShape)
+            .shadow(if (isNight) 4.dp else 10.dp, CircleShape)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surface)
-            .then(if (isNight) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape) else Modifier)
+            .border(1.dp, notice.accent.copy(alpha = if (isNight) 0.55f else 0.35f), CircleShape)
             .padding(start = 6.dp, end = if (notice.card != null) 6.dp else 16.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -4,7 +4,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,24 +59,36 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.Deck
 import com.karasuma.fivelinks.fivelinks_cmp.domain.GameConfig
 import com.karasuma.fivelinks.fivelinks_cmp.domain.GameState
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Hand
+import com.karasuma.fivelinks.fivelinks_cmp.domain.Move
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Player
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Rank
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Suit
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.BoOCartoucheButton
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.BoardGrid
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.ChuDauDialogFrame
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.ChuDauScreenFrame
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.GameHeader
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.GameNotice
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.GameNoticeBanner
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.HandView
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.LineIcon
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.LineIconView
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.PorcelainPlaqueStyle
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.RulesDialog
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.TacticalCraftingBar
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.BrandRed
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.PureWhite
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauCalligraphyFont
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiLuc
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.VanhNauSoCoLa
 import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.TacticalAction
+import fivelinks_cmp.app.shared.generated.resources.Res
+import fivelinks_cmp.app.shared.generated.resources.chudau_hero_plate
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.painterResource
 
 enum class TutorialStep(
     val stepIndex: Int,
@@ -86,34 +101,34 @@ enum class TutorialStep(
     STEP_1_SEQUENCE(
         1,
         "01 / 04",
-        "Tạo chuỗi 5 ô chiến thắng",
-        "Chạm lá 9♦\uFE0E đang nhấp nháy, rồi chạm ô cờ trên bàn để tạo chuỗi 5!",
-        "Xuất sắc! Chuỗi 5 ô liên tiếp đã khóa vĩnh viễn không thể bị phá vỡ.",
+        "Kết Mạch Ngũ Liên",
+        "Chạm 9 Hoa Cúc, rồi chạm ô sáng để kết Mạch Ngũ Liên!",
+        "Chuẩn xác! Mạch 5 quân đã khóa an toàn.",
         LineIcon.Sparkle
     ),
     STEP_2_JACK_WILD(
         2,
         "02 / 04",
-        "Jack 2 mắt — Đặt quân vạn năng",
-        "Jack 2 mắt (J♦\uFE0E, J♣\uFE0E) đặt được mọi ô! Chọn J♦\uFE0E rồi chạm bất kỳ ô xanh nào.",
-        "Chính xác! Jack 2 mắt giúp bạn kết nối thế cờ hiểm hóc và bất ngờ.",
+        "Phóng Bút",
+        "Chọn Phóng Bút rồi chạm ô sáng để đặt quân tự do.",
+        "Tuyệt vời! Phóng Bút đặt được mọi ô trống.",
         LineIcon.Star
     ),
     STEP_3_JACK_SNIPE(
         3,
         "03 / 04",
-        "Jack 1 mắt — Bắn tỉa quân đối thủ",
-        "Chọn Jack 1 mắt (J♠\uFE0E) rồi chạm 1 quân cờ Đỏ để gỡ bỏ nó khỏi bàn cờ!",
-        "Phòng thủ chuẩn xác! Bạn đã tiêu diệt mối nguy của đối thủ.",
+        "Rạn Men",
+        "Chọn Rạn Men rồi chạm quân Son Đỏ để gỡ bỏ.",
+        "Chuẩn xác! Bạn đã phá mạch uy hiếp của đối thủ.",
         LineIcon.Crosshair
     ),
     STEP_4_TACTICAL_CRAFTING(
         4,
         "04 / 04",
-        "Ghép bài chiến thuật đỉnh cao",
-        "Chọn 2 lá bài đôi 7 trên tay để GHÉP thành 1 Jack nhân tạo quyền lực!",
-        "Tuyệt vời! Bạn đã làm chủ cơ chế Chế tạo chiến thuật độc quyền.",
-        LineIcon.Bolt
+        "Phối Men",
+        "Chọn cả 2 thẻ số 7 để Phối Men thành Phóng Bút!",
+        "Xuất sắc! Bạn đã làm chủ kỹ thuật Phối Men.",
+        LineIcon.KilnFlame
     )
 }
 
@@ -230,8 +245,10 @@ fun TutorialScreen(
     }
 
     // Build synthetic GameState for native rendering components
+    var tutorialTurn by remember { mutableIntStateOf(1) }
+    var tutorialLastMove by remember(currentStep) { mutableStateOf<Move?>(null) }
     val board = remember { Board.standard }
-    val currentGameState = remember(placedChips, lockedSequences, handCards) {
+    val currentGameState = remember(placedChips, lockedSequences, handCards, tutorialTurn, tutorialLastMove) {
         GameState(
             config = baseConfig,
             board = board,
@@ -242,8 +259,9 @@ fun TutorialScreen(
             chips = placedChips,
             completedSequence = lockedSequences,
             currentPlayerIndex = 0,
-            turnNumber = 1,
+            turnNumber = tutorialTurn,
             winner = null,
+            lastMove = tutorialLastMove,
         )
     }
 
@@ -275,22 +293,22 @@ fun TutorialScreen(
         } else emptySet()
     }
 
-    // Step-by-step strict targeting and AAA guidance indicators
+    // Step-by-step strict targeting and ceramic guidance indicators
     val (tutorialEnabledIndices, tutorialGuidedIndices, tutorialCardLabel) = remember(currentStep, selectedIndices, stepSuccess) {
         if (stepSuccess) return@remember Triple(emptySet<Int>(), emptySet<Int>(), null)
         when (currentStep) {
             TutorialStep.STEP_1_SEQUENCE -> {
-                Triple(setOf(0), if (0 !in selectedIndices) setOf(0) else emptySet(), "CHỌN 9♦\uFE0E")
+                Triple(setOf(0), if (0 !in selectedIndices) setOf(0) else emptySet(), "CHỌN 9 CÚC")
             }
             TutorialStep.STEP_2_JACK_WILD -> {
-                Triple(setOf(0), if (0 !in selectedIndices) setOf(0) else emptySet(), "CHỌN J♦\uFE0E")
+                Triple(setOf(0), if (0 !in selectedIndices) setOf(0) else emptySet(), "PHÓNG BÚT")
             }
             TutorialStep.STEP_3_JACK_SNIPE -> {
-                Triple(setOf(0), if (0 !in selectedIndices) setOf(0) else emptySet(), "CHỌN J♠\uFE0E")
+                Triple(setOf(0), if (0 !in selectedIndices) setOf(0) else emptySet(), "RẠN MEN")
             }
             TutorialStep.STEP_4_TACTICAL_CRAFTING -> {
                 val unpicked = setOf(0, 1) - selectedIndices
-                Triple(setOf(0, 1), unpicked, "GHÉP ĐÔI 7")
+                Triple(setOf(0, 1), unpicked, "PHỐI ĐÔI 7")
             }
         }
     }
@@ -299,16 +317,16 @@ fun TutorialScreen(
         if (stepSuccess) return@remember Pair(null, null)
         when (currentStep) {
             TutorialStep.STEP_1_SEQUENCE -> {
-                if (0 in selectedIndices) BoardPosition(0, 4) to "ĐẶT VÀO ĐÂY" else null to null
+                if (0 in selectedIndices) BoardPosition(0, 4) to "HỌA VÀO ĐÂY" else null to null
             }
             TutorialStep.STEP_2_JACK_WILD -> {
-                if (0 in selectedIndices) BoardPosition(4, 4) to "ĐẶT TỰ DO" else null to null
+                if (0 in selectedIndices) BoardPosition(4, 4) to "HỌA TỰ DO" else null to null
             }
             TutorialStep.STEP_3_JACK_SNIPE -> {
-                if (0 in selectedIndices) BoardPosition(5, 5) to "BẮN TỈA CỜ ĐỎ" else null to null
+                if (0 in selectedIndices) BoardPosition(5, 5) to "RẠN MEN GỠ QUÂN" else null to null
             }
             TutorialStep.STEP_4_TACTICAL_CRAFTING -> {
-                if (activeTacticalAction != null) BoardPosition(3, 4) to "ĐẶT QUÂN GHÉP" else null to null
+                if (activeTacticalAction != null) BoardPosition(3, 4) to "HỌA QUÂN PHỐI" else null to null
             }
         }
     }
@@ -342,12 +360,12 @@ fun TutorialScreen(
         }
     }
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding()
-    ) {
+    ChuDauScreenFrame(modifier = modifier, showRimFrame = false) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+        ) {
         val isWide = maxWidth >= 760.dp && maxWidth > maxHeight * 1.05f
 
         Column(modifier = Modifier.fillMaxSize()) {
@@ -399,9 +417,11 @@ fun TutorialScreen(
                                     activeAction = activeTacticalAction,
                                     onSuccess = {
                                         stepSuccess = true
+                                        tutorialTurn++
                                         when (currentStep) {
                                             TutorialStep.STEP_1_SEQUENCE -> {
                                                 placedChips = placedChips.place(pos, Team.BLUE)
+                                                tutorialLastMove = Move.Place(bluePlayer.id, Card(Suit.DIAMONDS, Rank.NINE), pos)
                                                 lockedSequences = listOf(
                                                     ChipSequence(
                                                         Team.BLUE,
@@ -416,39 +436,42 @@ fun TutorialScreen(
                                                 )
                                                 tutorialNotice = GameNotice(
                                                     id = 1L,
-                                                    text = "🎉 CHUỖI SEQUENCE ĐẦU TIÊN! Đã khóa 5 ô liên tiếp",
-                                                    accent = GoldAccent,
+                                                    text = "KẾT MẠCH NGŨ LIÊN! Đã khóa 5 quân liên tiếp",
+                                                    accent = CobaltMid,
                                                     icon = LineIcon.Sparkle,
                                                     emphasis = true
                                                 )
                                             }
                                             TutorialStep.STEP_2_JACK_WILD -> {
                                                 placedChips = placedChips.place(pos, Team.BLUE)
+                                                tutorialLastMove = Move.Place(bluePlayer.id, Card(Suit.DIAMONDS, Rank.JACK), pos)
                                                 tutorialNotice = GameNotice(
                                                     id = 2L,
-                                                    text = "⭐ JACK 2 MẮT: Đặt cờ vạn năng thành công!",
-                                                    accent = GoldAccent,
+                                                    text = "PHÓNG BÚT: Họa quân tự do thành công!",
+                                                    accent = CobaltMid,
                                                     icon = LineIcon.Star,
                                                     emphasis = true
                                                 )
                                             }
                                             TutorialStep.STEP_3_JACK_SNIPE -> {
                                                 placedChips = placedChips.remove(pos)
+                                                tutorialLastMove = Move.Remove(bluePlayer.id, Card(Suit.SPADES, Rank.JACK), pos)
                                                 tutorialNotice = GameNotice(
                                                     id = 3L,
-                                                    text = "🎯 BẮN TỈA CHUẨN XÁC! Đã gỡ quân cờ Đỏ của đối thủ",
-                                                    accent = BrandRed,
+                                                    text = "RẠN MEN CHUẨN XÁC! Đã gỡ quân Son Đỏ đối thủ",
+                                                    accent = TamThaiSon,
                                                     icon = LineIcon.Crosshair,
                                                     emphasis = true
                                                 )
                                             }
                                             TutorialStep.STEP_4_TACTICAL_CRAFTING -> {
                                                 placedChips = placedChips.place(pos, Team.BLUE)
+                                                tutorialLastMove = Move.CraftPlace(bluePlayer.id, Card(Suit.CLUBS, Rank.SEVEN), Card(Suit.HEARTS, Rank.SEVEN), pos)
                                                 tutorialNotice = GameNotice(
                                                     id = 4L,
-                                                    text = "⚡ CHẾ TẠO CHIẾN THUẬT: Đã ghép đôi 7 thành Jack tự do!",
-                                                    accent = GoldAccent,
-                                                    icon = LineIcon.Bolt,
+                                                    text = "PHỐI MEN: Ghép đôi 7 thành Phóng Bút thành công!",
+                                                    accent = TamThaiLuc,
+                                                    icon = LineIcon.KilnFlame,
                                                     emphasis = true
                                                 )
                                             }
@@ -459,7 +482,9 @@ fun TutorialScreen(
                         )
                         GameNoticeBanner(
                             notice = tutorialNotice,
-                            modifier = Modifier.align(Alignment.TopCenter)
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 8.dp)
                         )
                     }
 
@@ -521,9 +546,11 @@ fun TutorialScreen(
                                     activeAction = activeTacticalAction,
                                     onSuccess = {
                                         stepSuccess = true
+                                        tutorialTurn++
                                         when (currentStep) {
                                             TutorialStep.STEP_1_SEQUENCE -> {
                                                 placedChips = placedChips.place(pos, Team.BLUE)
+                                                tutorialLastMove = Move.Place(bluePlayer.id, Card(Suit.DIAMONDS, Rank.NINE), pos)
                                                 lockedSequences = listOf(
                                                     ChipSequence(
                                                         Team.BLUE,
@@ -538,39 +565,42 @@ fun TutorialScreen(
                                                 )
                                                 tutorialNotice = GameNotice(
                                                     id = 1L,
-                                                    text = "🎉 CHUỖI SEQUENCE ĐẦU TIÊN! Đã khóa 5 ô liên tiếp",
-                                                    accent = GoldAccent,
+                                                    text = "KẾT MẠCH NGŨ LIÊN! Đã khóa 5 quân liên tiếp",
+                                                    accent = CobaltMid,
                                                     icon = LineIcon.Sparkle,
                                                     emphasis = true
                                                 )
                                             }
                                             TutorialStep.STEP_2_JACK_WILD -> {
                                                 placedChips = placedChips.place(pos, Team.BLUE)
+                                                tutorialLastMove = Move.Place(bluePlayer.id, Card(Suit.DIAMONDS, Rank.JACK), pos)
                                                 tutorialNotice = GameNotice(
                                                     id = 2L,
-                                                    text = "⭐ JACK 2 MẮT: Đặt cờ vạn năng thành công!",
-                                                    accent = GoldAccent,
+                                                    text = "PHÓNG BÚT: Họa quân tự do thành công!",
+                                                    accent = CobaltMid,
                                                     icon = LineIcon.Star,
                                                     emphasis = true
                                                 )
                                             }
                                             TutorialStep.STEP_3_JACK_SNIPE -> {
                                                 placedChips = placedChips.remove(pos)
+                                                tutorialLastMove = Move.Remove(bluePlayer.id, Card(Suit.SPADES, Rank.JACK), pos)
                                                 tutorialNotice = GameNotice(
                                                     id = 3L,
-                                                    text = "🎯 BẮN TỈA CHUẨN XÁC! Đã gỡ quân cờ Đỏ của đối thủ",
-                                                    accent = BrandRed,
+                                                    text = "RẠN MEN CHUẨN XÁC! Đã gỡ quân Son Đỏ đối thủ",
+                                                    accent = TamThaiSon,
                                                     icon = LineIcon.Crosshair,
                                                     emphasis = true
                                                 )
                                             }
                                             TutorialStep.STEP_4_TACTICAL_CRAFTING -> {
                                                 placedChips = placedChips.place(pos, Team.BLUE)
+                                                tutorialLastMove = Move.CraftPlace(bluePlayer.id, Card(Suit.CLUBS, Rank.SEVEN), Card(Suit.HEARTS, Rank.SEVEN), pos)
                                                 tutorialNotice = GameNotice(
                                                     id = 4L,
-                                                    text = "⚡ CHẾ TẠO CHIẾN THUẬT: Đã ghép đôi 7 thành Jack tự do!",
-                                                    accent = GoldAccent,
-                                                    icon = LineIcon.Bolt,
+                                                    text = "PHỐI MEN: Ghép đôi 7 thành Phóng Bút thành công!",
+                                                    accent = TamThaiLuc,
+                                                    icon = LineIcon.KilnFlame,
                                                     emphasis = true
                                                 )
                                             }
@@ -581,7 +611,9 @@ fun TutorialScreen(
                         )
                         GameNoticeBanner(
                             notice = tutorialNotice,
-                            modifier = Modifier.align(Alignment.TopCenter)
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 8.dp)
                         )
                     }
 
@@ -610,6 +642,7 @@ fun TutorialScreen(
                     )
                 }
             }
+        }
         }
     }
 
@@ -684,23 +717,24 @@ private fun TutorialCoachingBar(
     onNextStep: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val accent = if (isSuccess) TamThaiLuc else CobaltMid
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 6.dp,
+        tonalElevation = 4.dp,
         shadowElevation = 6.dp,
         border = BorderStroke(
-            1.dp,
-            if (isSuccess) GoldAccent else MaterialTheme.colorScheme.outlineVariant
+            1.2.dp,
+            if (isSuccess) TamThaiLuc.copy(alpha = 0.7f) else CobaltMid.copy(alpha = 0.38f)
         )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -710,14 +744,15 @@ private fun TutorialCoachingBar(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
-                        .background(if (isSuccess) GoldAccent.copy(alpha = 0.2f) else BrandRed.copy(alpha = 0.15f)),
+                        .background(accent.copy(alpha = 0.14f))
+                        .border(1.dp, accent.copy(alpha = 0.45f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     LineIconView(
                         icon = if (isSuccess) LineIcon.Sparkle else step.icon,
-                        color = if (isSuccess) GoldAccent else BrandRed,
+                        color = accent,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -725,20 +760,45 @@ private fun TutorialCoachingBar(
                 Spacer(Modifier.width(10.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "BÀI ${step.stepIndex}/4",
+                            fontSize = 9.5.sp,
+                            lineHeight = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.sp,
+                            color = accent
+                        )
+                        if (isSuccess) {
+                            Text(
+                                text = "HOÀN THÀNH",
+                                fontSize = 9.5.sp,
+                                lineHeight = 12.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 1.sp,
+                                color = TamThaiLuc
+                            )
+                        }
+                    }
                     Text(
-                        text = if (isSuccess) "HOÀN THÀNH BÀI ${step.stepIndex}/4" else "BÀI HỌC ${step.stepIndex}/4: ${step.title.uppercase()}",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 0.8.sp,
-                        color = if (isSuccess) GoldAccent else BrandRed,
-                        maxLines = 1
+                        text = if (isSuccess) "Hoàn Thành Bài Học" else step.title,
+                        fontFamily = ChuDauCalligraphyFont,
+                        fontSize = 20.sp,
+                        lineHeight = 25.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = if (isSuccess) TamThaiLuc else CobaltInkDeep,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = if (isSuccess) step.successText else step.instruction,
                         fontSize = 11.5.sp,
-                        lineHeight = 15.sp,
+                        lineHeight = 15.5.sp,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -750,25 +810,25 @@ private fun TutorialCoachingBar(
             if (isSuccess) {
                 Button(
                     onClick = onNextStep,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = BrandRed,
-                        contentColor = PureWhite
+                        containerColor = CobaltMid,
+                        contentColor = MenTroTrauLight
                     ),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     modifier = Modifier.height(34.dp)
                 ) {
                     Text(
-                        text = if (step == TutorialStep.STEP_4_TACTICAL_CRAFTING) "HOÀN TẤT ➔" else "TIẾP ➔",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black
+                        text = if (step == TutorialStep.STEP_4_TACTICAL_CRAFTING) "Hoàn tất" else "Tiếp tục",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             } else {
                 Text(
-                    text = "BỎ QUA",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = "Bỏ qua",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -784,62 +844,52 @@ private fun TutorialCoachingBar(
 private fun TutorialCompletionDialog(
     onFinish: () -> Unit
 ) {
-    Dialog(onDismissRequest = onFinish) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 8.dp,
+    ChuDauDialogFrame(
+        onDismiss = onFinish,
+        showCloseButton = false,
+        maxWidth = 380.dp,
+        footer = {
+            BoOCartoucheButton(
+                title = "Bắt Đầu Ván Đấu",
+                style = PorcelainPlaqueStyle.COBALT_PRIMARY,
+                onClick = onFinish
+            )
+        }
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
-                .shadow(12.dp, RoundedCornerShape(24.dp))
+                .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .background(GoldAccent.copy(alpha = 0.15f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    LineIconView(LineIcon.Sparkle, color = GoldAccent, modifier = Modifier.size(32.dp))
-                }
+            Image(
+                painter = painterResource(Res.drawable.chudau_hero_plate),
+                contentDescription = "Đĩa gốm Chu Đậu",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(96.dp)
+            )
 
-                Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
 
-                Text(
-                    text = "XUẤT SẮC TỐT NGHIỆP!",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Black,
-                    color = BrandRed,
-                    textAlign = TextAlign.Center
-                )
+            Text(
+                text = "Xuất Sắc Nhập Môn",
+                fontFamily = ChuDauCalligraphyFont,
+                fontSize = 28.sp,
+                lineHeight = 34.sp,
+                fontWeight = FontWeight.Normal,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
 
-                Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(8.dp))
 
-                Text(
-                    text = "Bạn đã nắm vững: Tạo chuỗi 5 ô, quân Jack 1 mắt / 2 mắt, và Tuyệt kỹ ghép bài chiến thuật. Giờ hãy bước vào đấu trường FiveLink!",
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(Modifier.height(20.dp))
-
-                Button(
-                    onClick = onFinish,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandRed, contentColor = PureWhite),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Text("BẮT ĐẦU CHƠI NGAY ➔", fontWeight = FontWeight.Black, fontSize = 14.sp)
-                }
-            }
+            Text(
+                text = "Bạn đã sẵn sàng khai cuộc trên bàn gốm Five Links!",
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

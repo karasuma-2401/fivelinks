@@ -3,6 +3,7 @@ package com.karasuma.fivelinks.fivelinks_cmp
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import com.karasuma.fivelinks.fivelinks_cmp.storage.WebOfflineStorage
+import com.karasuma.fivelinks.fivelinks_cmp.online.AllianceLink
 import kotlinx.browser.document
 import kotlinx.browser.window
 
@@ -14,6 +15,10 @@ fun main() {
             requireSecureOnline = !isLocalDevelopmentHost(),
             onlineProfileStore = WebOnlineProfileStore(),
             offlineStorage = WebOfflineStorage(),
+            initialAllianceLink = AllianceLink.fromQuery(window.location.search),
+            allianceShareBase = window.location.href.substringBefore('?').substringBefore('#'),
+            openNativeAllianceLink = { window.location.href = it.url("fivelinks://open") },
+            showAllianceInviteQr = { document.getElementById("alliance-invite-qr")?.setAttribute("data-url", it) },
         )
     }
 }

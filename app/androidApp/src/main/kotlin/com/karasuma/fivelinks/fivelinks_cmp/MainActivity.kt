@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.karasuma.fivelinks.fivelinks_cmp.online.AndroidOnlineProfileStore
+import com.karasuma.fivelinks.fivelinks_cmp.online.AllianceLink
 import com.karasuma.fivelinks.fivelinks_cmp.storage.AndroidOfflineStorage
 
 class MainActivity : ComponentActivity() {
@@ -20,6 +21,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         onlineProfileStore = AndroidOnlineProfileStore(applicationContext)
         offlineStorage = AndroidOfflineStorage(applicationContext)
+        val incoming = intent.data?.takeIf { it.scheme == "fivelinks" && it.host == "open" }
+            ?.encodedQuery?.let(AllianceLink::fromQuery)
 
         setContent {
             App(
@@ -28,6 +31,8 @@ class MainActivity : ComponentActivity() {
                 requireSecureOnline = !BuildConfig.DEBUG,
                 onlineProfileStore = onlineProfileStore,
                 offlineStorage = offlineStorage,
+                initialAllianceLink = incoming,
+                allianceShareBase = BuildConfig.ONLINE_SHARE_WEB_URL.takeIf { it.startsWith("https://") },
             )
         }
     }

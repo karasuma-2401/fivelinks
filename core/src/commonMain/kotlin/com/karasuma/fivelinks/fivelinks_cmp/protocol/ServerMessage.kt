@@ -1,5 +1,6 @@
 package com.karasuma.fivelinks.fivelinks_cmp.protocol
 
+import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceEvent
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Board
 import com.karasuma.fivelinks.fivelinks_cmp.domain.PlayerId
 import kotlinx.serialization.SerialName
@@ -19,6 +20,8 @@ sealed interface ServerMessage {
         val playerId: PlayerId = "",
         /** Send back in [ClientMessage.Hello] to resume after a reconnect. */
         val sessionToken: String = "",
+        /** Explicitly false when this identity has no room to recover. Omitted by older servers. */
+        val resumedRoom: Boolean? = null,
     ) : ServerMessage
 
     @Serializable
@@ -47,6 +50,9 @@ sealed interface ServerMessage {
         val settings: RoomSettings,
         val status: RoomStatus,
         val players: List<RoomPlayer>,
+        val hostPlayerId: PlayerId? = null,
+        val revision: Long = 0,
+        val series: AllianceSeries? = null,
     ) : ServerMessage
 
     /** The room no longer exists; whoever was in it is back in the lobby. */
@@ -96,5 +102,41 @@ sealed interface ServerMessage {
     data class GameOver(
         override val messageId: String,
         val result: GameResult,
+    ) : ServerMessage
+
+    @Serializable
+    @SerialName("alliance_snapshot")
+    data class AllianceSnapshot(
+        override val messageId: String,
+        val roomCode: String,
+        val matchId: String,
+        val view: AlliancePlayerView,
+        val turnTimeLeftMs: Long,
+        val events: List<AllianceEvent> = emptyList(),
+    ) : ServerMessage
+
+    @Serializable
+    @SerialName("alliance_spectator")
+    data class AllianceSpectator(
+        override val messageId: String,
+        val roomCode: String,
+        val status: RoomStatus,
+        val players: List<RoomPlayer>,
+        val matchId: String?,
+        val view: AlliancePublicView?,
+        val turnTimeLeftMs: Long,
+        val events: List<AllianceEvent> = emptyList(),
+        val series: AllianceSeries? = null,
+        val timeline: List<AllianceEvent>? = null,
+    ) : ServerMessage
+
+    @Serializable
+    @SerialName("alliance_receipt")
+    data class AllianceReceipt(
+        override val messageId: String,
+        val matchId: String,
+        val commandId: String,
+        val stateVersion: Long?,
+        val error: AllianceCommandError? = null,
     ) : ServerMessage
 }

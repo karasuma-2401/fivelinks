@@ -6,6 +6,19 @@
 	<true/>
 	<key>FiveLinksServerURL</key>
 	<string>$(ONLINE_SERVER_URL)</string>
+	<key>FiveLinksShareWebURL</key>
+	<string>$(ALLIANCE_SHARE_WEB_URL)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>FiveLinks Alliance</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>fivelinks</string>
+			</array>
+		</dict>
+	</array>
 	<!-- Development only: localhost is reached through the simulator/host. Release requires wss://. -->
 	<key>NSAppTransportSecurity</key>
 	<dict>

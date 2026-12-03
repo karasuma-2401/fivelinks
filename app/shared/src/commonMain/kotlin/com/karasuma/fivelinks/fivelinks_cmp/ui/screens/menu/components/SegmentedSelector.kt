@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -17,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,10 +33,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.LocalReduceMotion
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.KintsugiGold
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.PorcelainCobalt
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.PorcelainCobaltDeep
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.PorcelainIvory
 
 /**
- * Pill-shaped segmented control. The selection is an inverse-coloured pill
- * that slides between options (charcoal by day, off-white by night).
+ * Beveled porcelain segmented control. Selected option slides as a Cobalt Men Lam
+ * tile (Day) or luminous Porcelain Ivory tile (Night) with a subtle gold edge.
  */
 @Composable
 fun SegmentedSelector(
@@ -45,41 +52,51 @@ fun SegmentedSelector(
     modifier: Modifier = Modifier,
     fontSize: TextUnit = if (options.size >= 3) 11.5.sp else 13.sp,
 ) {
+    val reduceMotion = LocalReduceMotion.current
+    val isNight = FiveLinksTheme.colors.isNight
+    val trackShape = RoundedCornerShape(12.dp)
+    val thumbShape = RoundedCornerShape(9.dp)
+    val thumbBg = if (isNight) PorcelainIvory else PorcelainCobalt
+    val selectedText = if (isNight) PorcelainCobaltDeep else PorcelainIvory
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(42.dp)
-            .clip(CircleShape)
+            .clip(trackShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(4.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f), trackShape)
+            .padding(3.5.dp)
     ) {
         val segmentWidth = maxWidth / options.size
+        val targetOffset = segmentWidth * selectedIndex
         val indicatorOffset by animateDpAsState(
-            targetValue = segmentWidth * selectedIndex,
+            targetValue = targetOffset,
             animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
         )
 
         Box(
             modifier = Modifier
-                .offset(x = indicatorOffset)
+                .offset(x = if (reduceMotion) targetOffset else indicatorOffset)
                 .width(segmentWidth)
                 .fillMaxHeight()
-                .shadow(3.dp, CircleShape)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.inverseSurface)
+                .shadow(3.dp, thumbShape)
+                .clip(thumbShape)
+                .background(thumbBg)
+                .border(0.8.dp, KintsugiGold.copy(alpha = 0.55f), thumbShape)
         )
 
         Row(modifier = Modifier.fillMaxSize().selectableGroup()) {
             options.forEachIndexed { index, label ->
                 val selected = index == selectedIndex
                 val textColor by animateColorAsState(
-                    if (selected) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    if (selected) selectedText else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(CircleShape)
+                        .clip(thumbShape)
                         .selectable(
                             selected = selected,
                             role = Role.RadioButton,
@@ -94,7 +111,7 @@ fun SegmentedSelector(
                         color = textColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 2.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
             }

@@ -1,17 +1,12 @@
 package com.karasuma.fivelinks.fivelinks_cmp.online
 
 import com.karasuma.fivelinks.fivelinks_cmp.model.LeaderboardResponse
-import com.karasuma.fivelinks.fivelinks_cmp.model.PlayerLeaderboardEntry
-import com.karasuma.fivelinks.fivelinks_cmp.model.PlayerSyncRequest
-import com.karasuma.fivelinks.fivelinks_cmp.model.PlayerSyncResponse
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProtocolJson
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
+import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration.Companion.seconds
@@ -39,26 +34,13 @@ class LeaderboardClient(
         limit: Int = 50,
         serverUrl: String = defaultHttpServerUrl
     ): Result<LeaderboardResponse> = runWithFallback(serverUrl) { baseUrl ->
-        val url = buildString {
-            append("$baseUrl/api/leaderboard?limit=$limit")
-            if (!playerId.isNullOrBlank()) append("&playerId=$playerId")
+        val response = httpClient.get("$baseUrl/api/leaderboard/verified") {
+            parameter("limit", limit)
+            if (playerId != null) parameter("playerId", playerId)
         }
-        val response = httpClient.get(url)
+        check(response.status.isSuccess()) { "Không thể tải bảng xếp hạng" }
         val json = response.bodyAsText()
         ProtocolJson.decodeFromString<LeaderboardResponse>(json)
-    }
-
-    suspend fun syncPlayerStats(
-        req: PlayerSyncRequest,
-        serverUrl: String = defaultHttpServerUrl
-    ): Result<PlayerLeaderboardEntry> = runWithFallback(serverUrl) { baseUrl ->
-        val response = httpClient.post("$baseUrl/api/player/sync") {
-            contentType(ContentType.Application.Json)
-            setBody(ProtocolJson.encodeToString(PlayerSyncRequest.serializer(), req))
-        }
-        val json = response.bodyAsText()
-        val parsed = ProtocolJson.decodeFromString<PlayerSyncResponse>(json)
-        parsed.updatedEntry
     }
 
     private fun candidateBaseUrls(serverUrl: String): List<String> {

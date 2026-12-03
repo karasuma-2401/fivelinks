@@ -1,5 +1,10 @@
 package com.karasuma.fivelinks.fivelinks_cmp.online
 
+import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceEngine
+import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceTransition
+import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceTurn
+import com.karasuma.fivelinks.fivelinks_cmp.domain.Player
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.allianceViewFor
 import com.karasuma.fivelinks.fivelinks_cmp.domain.GameEngine
 import com.karasuma.fivelinks.fivelinks_cmp.domain.GameState
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
@@ -22,6 +27,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -110,6 +116,41 @@ class OnlineSessionTest {
         assertEquals(dealt.hands.getValue(ME), game.state.hands.getValue(ME))
         assertTrue(game.isMyTurn)
         assertEquals(60.seconds, assertNotNull(game.turnEndsAt) - testScheduler.timeSource.markNow())
+    }
+
+    @Test
+    fun allianceReconnectRetriesTheSameIntentAndWaitsForItsReceipt() = runTest {
+        val session = startedSession()
+        val players = listOf(
+            Player(ME, "Me", Team.RED), Player(YOU, "You", Team.BLUE),
+            Player("ally", "Ally", Team.RED), Player("other", "Other", Team.BLUE),
+        )
+        val match = AllianceEngine.start(players, seed = 9).match
+        val room = roomState(RoomStatus.PLAYING).copy(settings = RoomSettings(alliance = true))
+        val start = ServerMessage.AllianceSnapshot("g", room.roomCode, "m", match.allianceViewFor(ME), 60_000)
+        receive(room, start)
+        val turn = AllianceTurn(0, 0, primary = start.view.legalPrimaries(null).first())
+        assertTrue(session.submitAlliance(turn))
+        runCurrent()
+        val sent = assertIs<ClientMessage.SubmitAllianceTurn>(connection.sent.single())
+        val next = assertIs<AllianceTransition>(AllianceEngine.submit(match, ME, turn)).match
+        val after = start.copy(messageId = "after", view = next.allianceViewFor(ME))
+
+        connection.state.value = ConnectionState.Reconnecting(1, 500)
+        runCurrent()
+        connection.state.value = ConnectionState.Connected(ME)
+        runCurrent()
+        receive(room, after)
+        val retry = assertIs<ClientMessage.SubmitAllianceTurn>(connection.sent.last())
+        assertEquals(sent.copy(messageId = retry.messageId), retry)
+        assertNotNull(session.state.value.pendingAlliance)
+        receive(ServerMessage.AllianceReceipt("unrelated", "m", "different-command", 1))
+        assertNotNull(session.state.value.pendingAlliance)
+        receive(ServerMessage.AllianceReceipt("ack", "m", retry.commandId, 1))
+        assertNull(session.state.value.pendingAlliance)
+        assertEquals(1L, session.state.value.alliance?.snapshot?.view?.stateVersion)
+        receive(start)
+        assertEquals(1L, session.state.value.alliance?.snapshot?.view?.stateVersion)
     }
 
     @Test

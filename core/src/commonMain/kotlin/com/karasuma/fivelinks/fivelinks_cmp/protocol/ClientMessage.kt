@@ -1,5 +1,6 @@
 package com.karasuma.fivelinks.fivelinks_cmp.protocol
 
+import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceTurn
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Move
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -59,5 +60,30 @@ sealed interface ClientMessage {
     @SerialName("request_rematch")
     data class RequestRematch(
         override val messageId: String,
+    ) : ClientMessage
+
+    @Serializable
+    @SerialName("alliance_ready")
+    data class AllianceReady(override val messageId: String, val revision: Long, val ready: Boolean) : ClientMessage
+
+    @Serializable
+    @SerialName("alliance_seat")
+    data class AllianceSeat(override val messageId: String, val revision: Long, val seatIndex: Int) : ClientMessage
+
+    @Serializable
+    @SerialName("alliance_start")
+    data class AllianceStart(override val messageId: String, val revision: Long) : ClientMessage
+
+    @Serializable
+    @SerialName("alliance_watch")
+    data class WatchAlliance(override val messageId: String, val roomCode: String) : ClientMessage
+
+    @Serializable
+    @SerialName("alliance_submit_turn")
+    data class SubmitAllianceTurn(
+        override val messageId: String,
+        val matchId: String,
+        val commandId: String,
+        val turn: AllianceTurn,
     ) : ClientMessage
 }

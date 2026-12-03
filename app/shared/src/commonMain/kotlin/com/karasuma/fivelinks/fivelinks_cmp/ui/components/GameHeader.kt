@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.karasuma.fivelinks.fivelinks_cmp.domain.GameState
 import com.karasuma.fivelinks.fivelinks_cmp.domain.PlayerId
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauCalligraphyFont
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.primaryColor
 
 @Composable
@@ -74,11 +75,11 @@ fun GameHeader(
     val isThinking = isAiThinking && currentPlayer.isAi
     val titleKey = when {
         isThinking -> "AI_THINKING"
-        viewerId != null && currentPlayer.id == viewerId -> "LƯỢT CỦA BẠN"
-        viewerId != null -> "LƯỢT CỦA ${currentPlayer.name.uppercase()}"
-        currentPlayer.isAi -> "LƯỢT CỦA AI"
-        humanCount == 1 -> "LƯỢT CỦA BẠN"
-        else -> "LƯỢT ĐỘI ${currentPlayer.team.label()}"
+        viewerId != null && currentPlayer.id == viewerId -> "Lượt Của Bạn"
+        viewerId != null -> "Lượt Của ${currentPlayer.name}"
+        currentPlayer.isAi -> "Lượt Của AI"
+        humanCount == 1 -> "Lượt Của Bạn"
+        else -> "Lượt Đội ${currentPlayer.team.displayName()}"
     }
     val teams = gameState.players.map { it.team }.distinct()
 
@@ -132,9 +133,11 @@ fun GameHeader(
                 } else {
                     Text(
                         text = key,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp,
+                        fontFamily = ChuDauCalligraphyFont,
+                        fontSize = 26.sp,
+                        lineHeight = 32.sp,
+                        fontWeight = FontWeight.Normal,
+                        letterSpacing = 0.2.sp,
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -168,7 +171,7 @@ fun GameHeader(
                     color = team.primaryColor()
                 )
             }
-            Stat(value = "${gameState.deck.size}", label = "BỘ BÀI")
+            Stat(value = "${gameState.deck.size}", label = "THẺ MẪU")
             Stat(value = "${gameState.turnNumber + 1}", label = "LƯỢT")
             Stat(
                 value = turnSecondsRemaining?.let(::formatElapsed) ?: formatElapsed(elapsedSeconds),

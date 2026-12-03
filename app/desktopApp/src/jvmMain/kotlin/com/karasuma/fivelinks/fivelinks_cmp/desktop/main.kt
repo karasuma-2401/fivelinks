@@ -21,6 +21,7 @@ fun main() = application {
             onlineServerUrl = configuredServerUrl(),
             onlineProfileStore = JvmOnlineProfileStore(),
             offlineStorage = JvmOfflineStorage(),
+            allianceShareBase = System.getenv("FIVELINKS_SHARE_WEB_URL")?.takeIf { it.startsWith("https://") },
         )
     }
 }

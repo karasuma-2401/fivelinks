@@ -1,5 +1,13 @@
 package com.karasuma.fivelinks.fivelinks_cmp.ui.screens.online
 
+import com.karasuma.fivelinks.fivelinks_cmp.domain.PlayerId
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.ALLIANCE_ROOM_SIZE
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.RoomCloseReason
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.allianceTeamAt
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.displayName
+import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.alliance.OnlineAllianceScreen
+import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.alliance.AllianceSpectatorScreen
+import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.alliance.CopyAllianceLink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,16 +58,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.karasuma.fivelinks.fivelinks_cmp.PlatformBackHandler
 import com.karasuma.fivelinks.fivelinks_cmp.online.ConnectionState
+import com.karasuma.fivelinks.fivelinks_cmp.online.AllianceLink
 import com.karasuma.fivelinks.fivelinks_cmp.online.OnlineRoom
 import com.karasuma.fivelinks.fivelinks_cmp.online.OnlineSession
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.FirstPlayer
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.RoomSettings
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.RoomStatus
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.BoOCartoucheButton
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.ChipView
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.ChuDauScreenFrame
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.LineIcon
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.LineIconView
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.PorcelainPlaqueStyle
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.PorcelainSurfacePanel
 import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.menu.components.SegmentedSelector
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.BrandRed
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauCalligraphyFont
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauSerifFamily
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.PureWhite
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.VanhNauSoCoLa
 
 /**
  * The client-side half of online 1v1. It intentionally only renders [OnlineSession]'s state:
@@ -73,38 +94,71 @@ fun OnlineLobbyScreen(
     onConnect: (String) -> Unit,
     onEnterGame: () -> Unit,
     onExit: () -> Unit,
+    invite: AllianceLink? = null,
+    onInviteConsumed: () -> Unit = {},
+    shareBase: String? = null,
+    openNative: ((AllianceLink) -> Unit)? = null,
+    showInviteQr: ((String) -> Unit)? = null,
+    onHistory: (String?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    PlatformBackHandler(onBack = onExit)
     var playerName by rememberSaveable { mutableStateOf(initialPlayerName) }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        if (session == null) {
-            ConnectPanel(
-                playerName = playerName,
-                onNameChange = { playerName = it },
-                onConnect = { onConnect(playerName.trim()) },
-                serverConfigurationError = serverConfigurationError,
-                onExit = onExit,
-            )
-        } else {
-            val state by session.state.collectAsState()
-            LaunchedEffect(state.game) {
-                if (state.game != null) onEnterGame()
+    ChuDauScreenFrame(modifier = modifier) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            if (session == null) {
+                PlatformBackHandler(onBack = onExit)
+                ConnectPanel(
+                    playerName = playerName,
+                    onNameChange = { playerName = it },
+                    onConnect = { onConnect(playerName.trim()) },
+                    serverConfigurationError = serverConfigurationError,
+                    onExit = onExit,
+                    invite = invite,
+                    openNative = openNative,
+                    onHistory = { onHistory(null) },
+                )
+            } else {
+                val state by session.state.collectAsState()
+                LaunchedEffect(state.connection, state.supportsSpectators, state.playerId, invite) {
+                    if (state.connection is ConnectionState.Connected && state.playerId != null && invite != null) {
+                        if (invite.kind == AllianceLink.Kind.WATCH && state.supportsSpectators) session.watchRoom(invite.id)
+                        if (invite.kind == AllianceLink.Kind.PLAY) session.joinRoom(invite.id)
+                        onInviteConsumed()
+                    }
+                }
+                LaunchedEffect(state.game) {
+                    if (state.game != null) onEnterGame()
+                }
+                if (state.alliance != null) {
+                    OnlineAllianceScreen(state, session, onExit, onReplay = onHistory)
+                } else if (state.spectator != null) {
+                    AllianceSpectatorScreen(checkNotNull(state.spectator), state.connection, session::leaveRoom)
+                } else {
+                    PlatformBackHandler(onBack = onExit)
+                    ConnectedLobby(
+                        session = session,
+                        connection = state.connection,
+                        room = state.room,
+                        busy = state.busy,
+                        error = state.error ?: when (state.roomClosed) {
+                            RoomCloseReason.EXPIRED -> "Phòng chờ đã hết hạn."
+                            RoomCloseReason.SERVER_SHUTDOWN -> "Máy chủ đã đóng phòng để bảo trì."
+                            RoomCloseReason.MATCH_CLOSED -> "Phòng đã đóng."
+                            null -> null
+                        },
+                        supportsAlliance = state.supportsAlliance,
+                        supportsSpectators = state.supportsSpectators,
+                        shareBase = shareBase,
+                        showInviteQr = showInviteQr,
+                        onHistory = { onHistory(null) },
+                        onExit = onExit,
+                    )
+                }
             }
-            ConnectedLobby(
-                session = session,
-                connection = state.connection,
-                room = state.room,
-                busy = state.busy,
-                error = state.error ?: state.roomClosed?.let { "Phòng đã hết hạn vì chưa có ai vào." },
-                onExit = onExit,
-            )
         }
     }
 }
@@ -116,37 +170,45 @@ private fun ConnectPanel(
     onConnect: () -> Unit,
     serverConfigurationError: String?,
     onExit: () -> Unit,
+    invite: AllianceLink?,
+    openNative: ((AllianceLink) -> Unit)?,
+    onHistory: () -> Unit,
 ) {
     LobbyPage {
-        LobbyTitle("CHƠI ONLINE", "TẠO PHÒNG · NHẬP MÃ · ĐẤU 1V1")
+        LobbyTitle("Sảnh Trực Tuyến", "TẠO PHÒNG · NHẬP MÃ · ĐẤU TRÍ")
         Spacer(Modifier.height(28.dp))
         LobbyCard {
             SectionLabel("TÊN HIỂN THỊ")
+            invite?.let { Text(if (it.kind == AllianceLink.Kind.WATCH) "Lời mời xem phòng ${it.id}" else "Lời mời vào phòng ${it.id}") }
+            if (invite != null && openNative != null) {
+                TextButton(onClick = { openNative(invite) }) { Text("Mở trong ứng dụng") }
+            }
             OutlinedTextField(
                 value = playerName,
                 onValueChange = { onNameChange(it.take(20)) },
                 singleLine = true,
                 label = { Text("Tên của bạn") },
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Bạn sẽ được kết nối tới máy chủ trước khi tạo hoặc vào phòng.",
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             serverConfigurationError?.let {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
                 ErrorBanner(it)
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
             PrimaryButton(
-                text = "KẾT NỐI",
+                text = "Kết Nối",
                 enabled = playerName.trim().isNotEmpty() && serverConfigurationError == null,
                 onClick = onConnect,
             )
         }
+        Spacer(Modifier.height(12.dp))
+        BoOCartoucheButton(
+            title = "Replay và Thử Thách",
+            subtitle = "Luyện thế cờ · Xem lại ván",
+            style = PorcelainPlaqueStyle.IVORY_SECONDARY,
+            onClick = onHistory,
+        )
         MenuExit(onExit)
     }
 }
@@ -158,10 +220,15 @@ private fun ConnectedLobby(
     room: OnlineRoom?,
     busy: Boolean,
     error: String?,
+    supportsAlliance: Boolean,
+    supportsSpectators: Boolean,
+    shareBase: String?,
+    showInviteQr: ((String) -> Unit)?,
+    onHistory: () -> Unit,
     onExit: () -> Unit,
 ) {
     LobbyPage {
-        LobbyTitle("PHÒNG ONLINE", "ĐẤU 1V1 THEO LUẬT FIVE LINKS")
+        LobbyTitle("PHÒNG ONLINE", "FIVE LINKS")
         Spacer(Modifier.height(16.dp))
         ConnectionBanner(connection)
         error?.let {
@@ -171,21 +238,27 @@ private fun ConnectedLobby(
         Spacer(Modifier.height(16.dp))
 
         when {
+            room?.settings?.alliance == true && room.status == RoomStatus.WAITING -> AllianceRoomPanel(
+                room, (connection as? ConnectionState.Connected)?.playerId, session, shareBase, showInviteQr,
+            )
             room != null -> RoomPanel(room, busy, onCancelRoom = { session.leaveRoom() })
-            connection is ConnectionState.Connected -> RoomPicker(session, busy)
+            connection is ConnectionState.Connected -> RoomPicker(session, busy, supportsAlliance, supportsSpectators)
             else -> ReconnectingPanel(connection)
         }
 
+        TextButton(onClick = onHistory) { Text("Replay và thử thách") }
         MenuExit(onExit)
     }
 }
 
 @Composable
-private fun RoomPicker(session: OnlineSession, busy: Boolean) {
+private fun RoomPicker(session: OnlineSession, busy: Boolean, supportsAlliance: Boolean, supportsSpectators: Boolean) {
     var sequenceToWin by rememberSaveable { mutableStateOf(2) }
     var tactical by rememberSaveable { mutableStateOf(true) }
     var firstPlayerIndex by rememberSaveable { mutableStateOf(0) }
     var roomCode by rememberSaveable { mutableStateOf("") }
+    var allowSpectators by rememberSaveable { mutableStateOf(false) }
+    var bestOfThree by rememberSaveable { mutableStateOf(false) }
     val firstPlayerChoices = listOf(FirstPlayer.RANDOM, FirstPlayer.HOST, FirstPlayer.GUEST)
 
     val settings = RoomSettings(
@@ -241,10 +314,30 @@ private fun RoomPicker(session: OnlineSession, busy: Boolean) {
             )
         }
         PrimaryButton(
-            text = "TẠO PHÒNG",
+            text = "TẠO PHÒNG 1V1",
             enabled = !busy,
             onClick = { session.createRoom(settings) },
         )
+        if (supportsAlliance) {
+            if (supportsSpectators) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Cho phép người có mã phòng xem", Modifier.weight(1f))
+                    Switch(checked = allowSpectators, onCheckedChange = { allowSpectators = it }, enabled = !busy)
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Đấu loạt hai ván thắng", Modifier.weight(1f))
+                    Switch(checked = bestOfThree, onCheckedChange = { bestOfThree = it }, enabled = !busy)
+                }
+            }
+            TextButton(
+                onClick = { session.createRoom(RoomSettings(
+                    alliance = true, allowSpectators = supportsSpectators && allowSpectators,
+                    bestOfThree = supportsSpectators && bestOfThree,
+                )) },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("TẠO PHÒNG LIÊN MINH 2V2") }
+        }
     }
 
     Spacer(Modifier.height(14.dp))
@@ -253,7 +346,12 @@ private fun RoomPicker(session: OnlineSession, busy: Boolean) {
         SectionLabel("VÀO PHÒNG BẰNG MÃ")
         OutlinedTextField(
             value = roomCode,
-            onValueChange = { roomCode = it.uppercase().take(12) },
+            onValueChange = { value ->
+                val link = AllianceLink.fromQuery(value.substringAfter('?', ""))
+                roomCode = if (link?.kind in listOf(AllianceLink.Kind.PLAY, AllianceLink.Kind.WATCH)) {
+                    checkNotNull(link).id
+                } else value.uppercase().take(12)
+            },
             singleLine = true,
             label = { Text("Ví dụ: K7QP2M") },
             modifier = Modifier.fillMaxWidth(),
@@ -264,6 +362,107 @@ private fun RoomPicker(session: OnlineSession, busy: Boolean) {
             enabled = roomCode.isNotBlank() && !busy,
             onClick = { session.joinRoom(roomCode) },
         )
+        if (supportsSpectators) {
+            TextButton(
+                onClick = { session.watchRoom(roomCode) },
+                enabled = roomCode.isNotBlank() && !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("XEM TRẬN 2V2") }
+        }
+    }
+}
+
+@Composable
+private fun AllianceRoomPanel(
+    room: OnlineRoom, playerId: PlayerId?, session: OnlineSession, shareBase: String?,
+    showInviteQr: ((String) -> Unit)?,
+) {
+    LobbyCard {
+        SectionLabel("LIÊN MINH 2V2")
+        Text(room.code, style = MaterialTheme.typography.headlineLarge)
+        Text("Gửi mã phòng cho ba người chơi khác.")
+        if (room.settings.bestOfThree) {
+            Text("Đội đạt hai ván thắng trước sẽ thắng loạt. Ván hòa đấu lại. Loạt kết thúc nếu người chơi rời.")
+        }
+        AllianceLink.of(AllianceLink.Kind.PLAY, room.code)?.let { link ->
+            Row {
+                CopyAllianceLink(link, shareBase, "Sao chép link mời chơi")
+                if (showInviteQr != null && shareBase != null) {
+                    TextButton(onClick = { showInviteQr(link.url(shareBase)) }) { Text("QR mời chơi") }
+                }
+            }
+        }
+        if (room.settings.allowSpectators && shareBase != null) {
+            AllianceLink.of(AllianceLink.Kind.WATCH, room.code)?.let { link ->
+                Row {
+                    CopyAllianceLink(link, shareBase, "Sao chép link mời xem")
+                    if (showInviteQr != null) {
+                        TextButton(onClick = { showInviteQr(link.url(shareBase)) }) { Text("QR mời xem") }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        repeat(ALLIANCE_ROOM_SIZE) { index ->
+            val team = allianceTeamAt(index)
+            val seat = room.players.firstOrNull { it.seatIndex == index }
+            val label = "Xưởng ${team.displayName()} ${index / 2 + 1}"
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ChipView(team = team, animateIn = false, modifier = Modifier.height(18.dp).width(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    if (seat == null) {
+                        Text("$label · Ghế trống", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        val host = if (seat.playerId == room.hostPlayerId) " · Chủ phòng" else ""
+                        Text("$label · ${seat.name}$host", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (seat == null) {
+                    TextButton(onClick = { session.moveAllianceSeat(index) }, enabled = playerId != null) {
+                        Text("Ngồi ghế", fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    val status = when {
+                        !seat.connected -> "Mất mạng"
+                        seat.ready -> "Sẵn sàng"
+                        else -> "Đang chờ"
+                    }
+                    Text(
+                        text = status,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (!seat.connected) BrandRed else CobaltMid
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        val me = room.players.firstOrNull { it.playerId == playerId }
+        if (me != null) {
+            PrimaryButton(if (me.ready) "HỦY SẴN SÀNG" else "SẴN SÀNG") {
+                session.setAllianceReady(!me.ready)
+            }
+            if (me.playerId == room.hostPlayerId) {
+                Spacer(Modifier.height(8.dp))
+                PrimaryButton(
+                    text = "BẮT ĐẦU VÁN",
+                    enabled = room.players.size == ALLIANCE_ROOM_SIZE && room.players.all { it.ready && it.connected },
+                    onClick = session::startAlliance,
+                )
+            }
+        }
+        TextButton(onClick = session::leaveRoom, enabled = playerId != null) { Text("RỜI PHÒNG") }
     }
 }
 
@@ -272,19 +471,35 @@ private fun RoomPanel(room: OnlineRoom, busy: Boolean, onCancelRoom: () -> Unit)
     LobbyCard {
         when (room.status) {
             RoomStatus.WAITING -> {
-                SectionLabel("ĐANG CHỜ ĐỐI THỦ")
+                SectionLabel("MÃ PHÒNG SỨ · ĐANG CHỜ ĐỐI THỦ")
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                ) {
+                    room.code.forEach { ch ->
+                        Box(
+                            modifier = Modifier
+                                .width(44.dp)
+                                .height(54.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MenTroTrauLight)
+                                .border(1.4.dp, VanhNauSoCoLa.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+                                .padding(2.dp)
+                                .border(0.8.dp, CobaltMid.copy(alpha = 0.45f), RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = ch.toString(),
+                                fontFamily = ChuDauSerifFamily,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = CobaltInkDeep
+                            )
+                        }
+                    }
+                }
                 Text(
-                    text = room.code,
-                    fontSize = 34.sp,
-                    fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 5.sp,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                    color = BrandRed,
-                )
-                Text(
-                    "Gửi mã này cho bạn bè để họ vào trận.",
+                    "Gửi mã này cho bạn bè để vào chung bàn gốm.",
                     fontSize = 12.sp,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
@@ -422,12 +637,15 @@ private fun LobbyPage(content: @Composable () -> Unit) {
 
 @Composable
 private fun LobbyTitle(title: String, subtitle: String) {
+    val isNight = FiveLinksTheme.colors.isNight
     Text(
         title,
-        fontSize = 28.sp,
-        fontWeight = FontWeight.Black,
-        letterSpacing = 1.sp,
-        color = MaterialTheme.colorScheme.onBackground,
+        fontFamily = ChuDauCalligraphyFont,
+        fontSize = 36.sp,
+        lineHeight = 42.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.5.sp,
+        color = if (isNight) MenTroTrauLight else CobaltInkDeep,
     )
     Spacer(Modifier.height(4.dp))
     Text(
@@ -442,15 +660,9 @@ private fun LobbyTitle(title: String, subtitle: String) {
 
 @Composable
 private fun LobbyCard(content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
-            .padding(20.dp),
-    ) {
+    PorcelainSurfacePanel(cornerRadius = 20.dp) {
         content()
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -468,27 +680,30 @@ private fun SectionLabel(text: String) {
 
 @Composable
 private fun PrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
+    BoOCartoucheButton(
+        title = text,
+        style = PorcelainPlaqueStyle.COBALT_PRIMARY,
         enabled = enabled,
-        shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(containerColor = BrandRed, contentColor = PureWhite),
-        modifier = Modifier.fillMaxWidth().height(52.dp),
-    ) {
-        Text(text, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-    }
+        onClick = onClick
+    )
 }
 
 @Composable
 private fun MenuExit(onExit: () -> Unit) {
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(10.dp))
     TextButton(
         onClick = onExit,
         modifier = Modifier
             .fillMaxWidth()
             .semantics { contentDescription = "Về menu chính" },
     ) {
-        Text("VỀ MENU", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Text(
+            "Về Đĩa Chính",
+            fontFamily = ChuDauCalligraphyFont,
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            fontWeight = FontWeight.Normal,
+        )
     }
 }
 

@@ -28,3 +28,21 @@ html, body {
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
+.alliance-invite {
+  max-width: min(90vw, 400px);
+  max-height: 90vh;
+  text-align: center;
+  border: 0;
+  border-radius: 16px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+
+.alliance-invite::backdrop {
+  background: #0009;
+}
+
+.alliance-invite img {
+  max-width: 100%;
+  image-rendering: pixelated;
+}

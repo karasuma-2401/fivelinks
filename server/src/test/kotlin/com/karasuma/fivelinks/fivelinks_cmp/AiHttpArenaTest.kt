@@ -1,5 +1,6 @@
 package com.karasuma.fivelinks.fivelinks_cmp
 
+import com.karasuma.fivelinks.fivelinks_cmp.database.LeaderboardDatabase
 import com.karasuma.fivelinks.fivelinks_cmp.ai.Difficulty
 import com.karasuma.fivelinks.fivelinks_cmp.ai.HeuristicEvaluator
 import com.karasuma.fivelinks.fivelinks_cmp.domain.GameConfig
@@ -44,7 +45,7 @@ class AiHttpArenaTest {
 
     @Test
     fun httpArena_hard_matchesInProcessForSameSeeds() = testApplication {
-        application { module(HeuristicEvaluator(random = Random(0))) }
+        application { module(HeuristicEvaluator(random = Random(0)), database = LeaderboardDatabase(inMemoryOnly = true)) }
 
         suspend fun playViaHttp(seed: Long): Team? {
             val created = client.post("/game/new") {

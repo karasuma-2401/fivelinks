@@ -18,6 +18,7 @@ class WebOnlineProfileStore : OnlineProfileStore {
                 ?.takeIf(String::isNotBlank)
                 ?: DEFAULT_PLAYER_NAME,
             sessionToken = window.localStorage.getItem(KEY_SESSION_TOKEN),
+            publicPlayerId = window.localStorage.getItem(KEY_PUBLIC_PLAYER_ID),
         )
     }.getOrDefault(OnlineProfile())
 
@@ -27,10 +28,14 @@ class WebOnlineProfileStore : OnlineProfileStore {
             val token = profile.sessionToken
             if (token == null) window.localStorage.removeItem(KEY_SESSION_TOKEN)
             else window.localStorage.setItem(KEY_SESSION_TOKEN, token)
+            val publicId = profile.publicPlayerId
+            if (publicId == null) window.localStorage.removeItem(KEY_PUBLIC_PLAYER_ID)
+            else window.localStorage.setItem(KEY_PUBLIC_PLAYER_ID, publicId)
         }
     }
 
     private companion object {
+        const val KEY_PUBLIC_PLAYER_ID = "public_player_id"
         const val KEY_PLAYER_NAME = "five_links.online.player_name"
         const val KEY_SESSION_TOKEN = "five_links.online.session_token"
     }

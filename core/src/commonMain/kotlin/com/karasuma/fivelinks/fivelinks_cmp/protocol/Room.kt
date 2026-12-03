@@ -11,6 +11,18 @@ data class RoomSettings(
     val tacticalCrafting: Boolean = true,
     /** Who starts the first game; rematches then alternate. */
     val firstPlayer: FirstPlayer = FirstPlayer.RANDOM,
+    val alliance: Boolean = false,
+    val allowSpectators: Boolean = false,
+    val bestOfThree: Boolean = false,
+)
+
+@Serializable
+data class AllianceSeries(
+    val id: String,
+    val matchIds: List<String> = emptyList(),
+    val redWins: Int = 0,
+    val blueWins: Int = 0,
+    val ended: Boolean = false,
 )
 
 @Serializable
@@ -38,7 +50,13 @@ data class RoomPlayer(
     val team: Team,
     val connected: Boolean = true,
     val wantsRematch: Boolean = false,
+    val seatIndex: Int? = null,
+    val ready: Boolean = false,
 )
+
+const val ALLIANCE_ROOM_SIZE = 4
+
+fun allianceTeamAt(seatIndex: Int): Team = if (seatIndex % 2 == 0) Team.RED else Team.BLUE
 
 @Serializable
 enum class RoomCloseReason {
@@ -46,4 +64,5 @@ enum class RoomCloseReason {
     EXPIRED,
     /** The server is shutting down or restarting for maintenance. */
     SERVER_SHUTDOWN,
+    MATCH_CLOSED,
 }

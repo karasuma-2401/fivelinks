@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
 data class OfflinePreferences(
     val playerName: String = DEFAULT_PLAYER_NAME,
     val isNightTheme: Boolean? = null,
+    val glazeTheme: String? = null,
     val opponentType: OpponentType = OpponentType.AI,
     val aiDifficulty: Difficulty = Difficulty.MEDIUM,
     val enableTactical: Boolean = true,
@@ -20,6 +21,8 @@ data class OfflinePreferences(
     val soundEnabled: Boolean = true,
     val vibrationEnabled: Boolean = true,
     val hasCompletedOnboarding: Boolean = false,
+    val completedAllianceChallenges: Set<String> = emptySet(),
+    val reduceMotion: Boolean = false,
 ) {
     fun toMenuSettings(): MenuSettings = MenuSettings(
         opponentType = opponentType,

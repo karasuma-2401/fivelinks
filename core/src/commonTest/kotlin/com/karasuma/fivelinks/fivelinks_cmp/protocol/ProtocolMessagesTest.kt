@@ -126,7 +126,11 @@ class ProtocolMessagesTest {
 
     @Test
     fun version_isMinorBump() {
-        assertEquals("1.1", ProtocolVersion.STRING)
+        assertEquals("1.3", ProtocolVersion.STRING)
+        assertFalse(ProtocolVersion.supportsSpectators("1.2"))
+        assertTrue(ProtocolVersion.supportsSpectators("1.3"))
+        assertTrue(ProtocolVersion.supportsAlliance("1.2"))
+        assertFalse(ProtocolVersion.supportsAlliance("1.1"))
         assertTrue(ProtocolVersion.majorCompatible("1.0"))
         assertTrue(!ProtocolVersion.majorCompatible("2.0"))
     }

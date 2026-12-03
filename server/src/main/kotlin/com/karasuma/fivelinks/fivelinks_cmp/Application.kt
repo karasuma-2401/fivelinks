@@ -3,6 +3,7 @@ package com.karasuma.fivelinks.fivelinks_cmp
 import com.karasuma.fivelinks.fivelinks_cmp.ai.AiFacadeService
 import com.karasuma.fivelinks.fivelinks_cmp.ai.AiService
 import com.karasuma.fivelinks.fivelinks_cmp.database.LeaderboardDatabase
+import com.karasuma.fivelinks.fivelinks_cmp.database.PostgresAllianceJournal
 import com.karasuma.fivelinks.fivelinks_cmp.online.GameServer
 import com.karasuma.fivelinks.fivelinks_cmp.online.OnlineConfig
 import com.karasuma.fivelinks.fivelinks_cmp.online.onlineRoute
@@ -11,6 +12,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProtocolVersion
 import com.karasuma.fivelinks.fivelinks_cmp.route.aiRoute
 import com.karasuma.fivelinks.fivelinks_cmp.route.gameRoute
 import com.karasuma.fivelinks.fivelinks_cmp.route.leaderboardRoute
+import com.karasuma.fivelinks.fivelinks_cmp.route.allianceHistoryRoute
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.*
@@ -26,7 +28,7 @@ import kotlinx.serialization.Serializable
 fun main() {
     val config = OnlineConfig.fromEnvironment()
     embeddedServer(Netty, port = config.port, host = config.host) {
-        module(config = config)
+        module(config = config, gameServer = GameServer(this, config, allianceJournal = PostgresAllianceJournal.fromEnvironment()))
     }.start(wait = true)
 }
 
@@ -37,7 +39,8 @@ data class ProtocolVersionPayload(val minor: Int, val major: Int, val name: Stri
 data class HealthCheckPayload(val status: String)
 
 fun Application.module() {
-    module(aiService = AiFacadeService(), config = OnlineConfig.fromEnvironment())
+    val config = OnlineConfig.fromEnvironment()
+    module(config = config, gameServer = GameServer(this, config, allianceJournal = PostgresAllianceJournal.fromEnvironment()))
 }
 
 fun Application.module(
@@ -46,7 +49,6 @@ fun Application.module(
     gameServer: GameServer = GameServer(this, config),
     database: LeaderboardDatabase = LeaderboardDatabase(),
 ) {
-    gameServer.leaderboardDatabase = database
     install(ContentNegotiation) {
         json(ProtocolJson)
     }
@@ -68,6 +70,7 @@ fun Application.module(
         gameRoute()
         onlineRoute(gameServer)
         leaderboardRoute(database)
+        gameServer.allianceHistory?.let { allianceHistoryRoute(it, config, gameServer.metrics) }
 
         get("/") {
             call.respondText(sayHello("Ktor"))

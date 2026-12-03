@@ -111,6 +111,7 @@ class OnlineClient(
     private val httpClient: HttpClient = createGameHttpClient(),
     initialSessionToken: String? = null,
     private val onSessionTokenChanged: (String?) -> Unit = {},
+    private val onWelcome: (ServerMessage.Welcome) -> Unit = {},
 ) : ServerConnection {
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Offline)
     override val state: StateFlow<ConnectionState> = _state.asStateFlow()
@@ -204,6 +205,7 @@ class OnlineClient(
                     when (message) {
                         is ServerMessage.Welcome -> {
                             updateSessionToken(message.sessionToken)
+                            onWelcome(message)
                             failures = 0
                             _state.value = ConnectionState.Connected(message.playerId)
                         }

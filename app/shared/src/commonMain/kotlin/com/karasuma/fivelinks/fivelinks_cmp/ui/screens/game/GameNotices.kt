@@ -38,41 +38,40 @@ internal fun moveNotice(previous: GameState, current: GameState, id: Long): Game
         val team = newSequence.team
         return GameNotice(
             id = id,
-            text = "${actorName(team, current, soloVsAi)} hoàn thành 1 hàng! " +
+            text = "${actorName(team, current, soloVsAi)} kết thành 1 mạch Ngũ Liên! " +
                 "(${current.sequencesOf(team)}/${current.config.sequenceToWin})",
             accent = team.primaryColor(),
             icon = LineIcon.Star
         )
     }
 
-    // Against the AI the player already knows what they just did, except for a
-    // Thiên Phạt, which deserves the fanfare.
+    // Against the AI the player already knows what they just did, except for Hỏa Biến.
     if (soloVsAi && !mover.isAi && move !is Move.DivineWipe) return null
 
     val actor = actorName(mover.team, current, soloVsAi)
     val teamColor = mover.team.primaryColor()
     return when (move) {
         is Move.Place -> if (move.card.isJack()) {
-            GameNotice(id, "$actor dùng J 2 mắt, đặt quân vào", teamColor, LineIcon.Sparkle, current.board.cardAt(move.position))
+            GameNotice(id, "$actor dùng Phóng Bút, điểm men vào", teamColor, LineIcon.Sparkle, current.board.cardAt(move.position))
         } else {
-            GameNotice(id, "$actor đặt quân vào", teamColor, LineIcon.Chip, current.board.cardAt(move.position))
+            GameNotice(id, "$actor điểm men vào", teamColor, LineIcon.Chip, current.board.cardAt(move.position))
         }
         is Move.CraftPlace ->
-            GameNotice(id, "$actor ghép đôi, đặt quân vào", teamColor, LineIcon.Sparkle, current.board.cardAt(move.position))
+            GameNotice(id, "$actor Phối Men hợp đôi, điểm tự do vào", teamColor, LineIcon.Sparkle, current.board.cardAt(move.position))
         is Move.Remove, is Move.CraftRemove -> {
             val position = if (move is Move.Remove) move.position else (move as Move.CraftRemove).position
-            val target = if (soloVsAi) "bắn tỉa quân của bạn tại" else "bắn tỉa quân tại"
+            val target = if (soloVsAi) "dùng Rạn Men gỡ quân của bạn tại" else "dùng Rạn Men gỡ quân tại"
             GameNotice(id, "$actor $target", BrandRed, LineIcon.Crosshair, current.board.cardAt(position))
         }
         is Move.DivineWipe -> {
             val text = when {
-                !soloVsAi -> "$actor kích hoạt Thiên Phạt Hoàng Kim!"
-                mover.isAi -> "AI kích hoạt Thiên Phạt! Quân của bạn bị xóa sạch"
-                else -> "Bạn kích hoạt Thiên Phạt! Quân đối thủ bị xóa sạch"
+                !soloVsAi -> "$actor kích hoạt Hỏa Biến Lò Nung!"
+                mover.isAi -> "AI kích hoạt Hỏa Biến! Các quân chưa khóa bị rạn vỡ"
+                else -> "Bạn kích hoạt Hỏa Biến! Quét sạch quân chưa khóa của đối thủ"
             }
             GameNotice(id, text, GoldAccent, LineIcon.Bolt, emphasis = true)
         }
-        is Move.SwapDeadCard -> GameNotice(id, "$actor đổi một lá bài chết", teamColor, LineIcon.Restart)
+        is Move.SwapDeadCard -> GameNotice(id, "$actor đổi một thẻ mẫu hết ô", teamColor, LineIcon.Restart)
     }
 }
 

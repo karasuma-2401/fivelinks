@@ -58,6 +58,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.PlatformBackHandler
 import com.karasuma.fivelinks.fivelinks_cmp.audio.LocalVibrationEnabled
 import com.karasuma.fivelinks.fivelinks_cmp.domain.BoardPosition
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.BoardGrid
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.ChuDauScreenFrame
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.GameHeader
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.GameNotice
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.GameNoticeBanner
@@ -197,10 +198,9 @@ fun GameScreen(
     }
     PlatformBackHandler(onBack = requestExit)
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+    ChuDauScreenFrame(
+        modifier = modifier,
+        showRimFrame = false
     ) {
         BoxWithConstraints(
             modifier = Modifier
@@ -369,7 +369,7 @@ fun GameScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                             .zIndex(2f),
-                        contentAlignment = Alignment.TopCenter
+                        contentAlignment = Alignment.Center
                     ) {
                         BoardGrid(
                             gameState = gameState,
@@ -378,7 +378,7 @@ fun GameScreen(
                             hoveredPosition = hoveredDropPosition,
                             onBoardPositioned = { rect -> if (boardBounds != rect) boardBounds = rect },
                             onCellClick = { pos -> controller.onCellClick(pos) },
-                            modifier = Modifier.padding(top = 4.dp, bottom = 64.dp)
+                            modifier = Modifier.padding(vertical = 4.dp)
                         )
                         GameNoticeBanner(
                             notice = notice,
@@ -468,8 +468,20 @@ fun GameScreen(
             }
         }
 
+        // Let the winning 5-link calligraphy brush sweep & Kết Mạch seal play out cleanly before GameOverOverlay fades in!
+        val reduceMotion = com.karasuma.fivelinks.fivelinks_cmp.ui.components.LocalReduceMotion.current
+        var showGameOverOverlay by remember { mutableStateOf(false) }
+        LaunchedEffect(uiState.isGameOver, reduceMotion) {
+            if (uiState.isGameOver) {
+                if (!reduceMotion) delay(1650L)
+                showGameOverOverlay = true
+            } else {
+                showGameOverOverlay = false
+            }
+        }
+
         AnimatedVisibility(
-            visible = uiState.isGameOver,
+            visible = showGameOverOverlay,
             enter = fadeIn(tween(durationMillis = 450)),
             exit = fadeOut(tween(durationMillis = 250))
         ) {

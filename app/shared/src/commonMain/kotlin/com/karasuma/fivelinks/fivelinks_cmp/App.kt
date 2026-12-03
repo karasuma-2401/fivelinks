@@ -25,9 +25,6 @@ import com.karasuma.fivelinks.fivelinks_cmp.audio.LocalSoundController
 import com.karasuma.fivelinks.fivelinks_cmp.audio.LocalSoundEnabled
 import com.karasuma.fivelinks.fivelinks_cmp.audio.LocalVibrationEnabled
 import com.karasuma.fivelinks.fivelinks_cmp.audio.rememberSoundController
-import com.karasuma.fivelinks.fivelinks_cmp.domain.GameState
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
-import com.karasuma.fivelinks.fivelinks_cmp.model.PlayerSyncRequest
 import com.karasuma.fivelinks.fivelinks_cmp.online.InMemoryOnlineProfileStore
 import com.karasuma.fivelinks.fivelinks_cmp.online.LeaderboardClient
 import com.karasuma.fivelinks.fivelinks_cmp.online.OnlineClient
@@ -40,21 +37,34 @@ import com.karasuma.fivelinks.fivelinks_cmp.storage.InMemoryOfflineStorage
 import com.karasuma.fivelinks.fivelinks_cmp.storage.OfflineStorage
 import com.karasuma.fivelinks.fivelinks_cmp.storage.SavedOfflineGame
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.MessageBox
+import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.alliance.AllianceScreen
 import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.game.GameScreen
 import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.menu.MenuScreen
 import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.menu.MenuSettings
 import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.online.OnlineLobbyScreen
 import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.tutorial.TutorialScreen
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GlazeTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.GameController
 import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.GameViewModel
 import kotlinx.coroutines.launch
+import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceScenarios
+import com.karasuma.fivelinks.fivelinks_cmp.domain.Player
+import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
+import com.karasuma.fivelinks.fivelinks_cmp.online.AllianceContentClient
+import com.karasuma.fivelinks.fivelinks_cmp.online.AllianceLink
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.AllianceChallengeGoal
+import com.karasuma.fivelinks.fivelinks_cmp.protocol.challengePosition
+import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.alliance.AllianceContentScreen
+import com.karasuma.fivelinks.fivelinks_cmp.ui.components.LocalReduceMotion
 
 enum class AppScreen {
     MENU,
     ONLINE_LOBBY,
     GAME,
-    TUTORIAL
+    TUTORIAL,
+    ALLIANCE,
+    ALLIANCE_CONTENT,
 }
 
 /**
@@ -68,17 +78,32 @@ fun App(
     requireSecureOnline: Boolean = false,
     onlineProfileStore: OnlineProfileStore = InMemoryOnlineProfileStore,
     offlineStorage: OfflineStorage = remember { InMemoryOfflineStorage() },
+    initialAllianceLink: AllianceLink? = null,
+    allianceShareBase: String? = null,
+    openNativeAllianceLink: ((AllianceLink) -> Unit)? = null,
+    showAllianceInviteQr: ((String) -> Unit)? = null,
 ) {
     val initialPrefs = remember { offlineStorage.loadPreferences() }
     val systemDark = isSystemInDarkTheme()
-    var isNightTheme by rememberSaveable { mutableStateOf(initialPrefs.isNightTheme ?: systemDark) }
-    LaunchedEffect(isNightTheme) {
-        onNightThemeChange(isNightTheme)
-        offlineStorage.savePreferences(offlineStorage.loadPreferences().copy(isNightTheme = isNightTheme))
+    val initialGlaze = remember(initialPrefs, systemDark) {
+        initialPrefs.glazeTheme?.let { name -> GlazeTheme.entries.firstOrNull { it.name == name } }
+            ?: if (initialPrefs.isNightTheme ?: systemDark) GlazeTheme.TRA_DEM else GlazeTheme.HOA_LAM
+    }
+    var glazeTheme by rememberSaveable { mutableStateOf(initialGlaze) }
+    val isNightTheme = glazeTheme.isNight
+    LaunchedEffect(glazeTheme) {
+        onNightThemeChange(glazeTheme.isNight)
+        offlineStorage.savePreferences(
+            offlineStorage.loadPreferences().copy(
+                isNightTheme = glazeTheme.isNight,
+                glazeTheme = glazeTheme.name
+            )
+        )
     }
 
     var soundEnabled by remember { mutableStateOf(initialPrefs.soundEnabled) }
     var vibrationEnabled by remember { mutableStateOf(initialPrefs.vibrationEnabled) }
+    var reduceMotion by remember { mutableStateOf(initialPrefs.reduceMotion) }
     val soundController = rememberSoundController(enabled = soundEnabled)
     var hasCompletedOnboarding by remember { mutableStateOf(initialPrefs.hasCompletedOnboarding) }
     var savedGame by remember {
@@ -89,26 +114,58 @@ fun App(
         mutableStateOf(initialPrefs.toMenuSettings())
     }
 
-    FiveLinksTheme(darkTheme = isNightTheme) {
+    FiveLinksTheme(darkTheme = isNightTheme, glazeTheme = glazeTheme) {
         CompositionLocalProvider(
             LocalSoundController provides soundController,
             LocalSoundEnabled provides soundEnabled,
-            LocalVibrationEnabled provides vibrationEnabled
+            LocalVibrationEnabled provides vibrationEnabled,
+            LocalReduceMotion provides reduceMotion,
         ) {
             var currentScreen by remember {
-                mutableStateOf(AppScreen.MENU)
+                mutableStateOf(when (initialAllianceLink?.kind) {
+                    AllianceLink.Kind.PLAY, AllianceLink.Kind.WATCH -> AppScreen.ONLINE_LOBBY
+                    AllianceLink.Kind.REPLAY, AllianceLink.Kind.CHALLENGE -> AppScreen.ALLIANCE_CONTENT
+                    null -> AppScreen.MENU
+                })
             }
             var showWelcomePrompt by remember {
-                mutableStateOf(!hasCompletedOnboarding)
+                mutableStateOf(!hasCompletedOnboarding && initialAllianceLink == null)
             }
+            var roomInvite by remember { mutableStateOf(initialAllianceLink?.takeIf {
+                it.kind == AllianceLink.Kind.PLAY || it.kind == AllianceLink.Kind.WATCH
+            }) }
+            var contentLink by remember { mutableStateOf(initialAllianceLink?.takeIf {
+                it.kind == AllianceLink.Kind.REPLAY || it.kind == AllianceLink.Kind.CHALLENGE
+            }) }
+            var contentReturn by remember { mutableStateOf(AppScreen.MENU) }
+            var completedChallenges by remember { mutableStateOf(initialPrefs.completedAllianceChallenges) }
+            val curated by remember { lazy {
+                val players = listOf(
+                    Player("practice-red-1", "Đỏ 1", Team.RED), Player("practice-blue-1", "Xanh 1", Team.BLUE),
+                    Player("practice-red-2", "Đỏ 2", Team.RED), Player("practice-blue-2", "Xanh 2", Team.BLUE),
+                )
+                listOf(
+                    checkNotNull(AllianceScenarios.personalSequence(players, winning = false).challengePosition(
+                        "practice-sequence", AllianceChallengeGoal.CREATE_SEQUENCE, null,
+                    )),
+                    checkNotNull(AllianceScenarios.doubleSequence(players).challengePosition(
+                        "practice-double-sequence", AllianceChallengeGoal.CREATE_DOUBLE_SEQUENCE, null,
+                    )),
+                    checkNotNull(AllianceScenarios.personalSequence(players, winning = true).challengePosition(
+                        "practice-win", AllianceChallengeGoal.WIN_THIS_PRIMARY, null,
+                    )),
+                )
+            } }
             var activeController by remember { mutableStateOf<GameController?>(null) }
             var onlineSession by remember { mutableStateOf<OnlineSession?>(null) }
             var onlineProfile by remember { mutableStateOf(onlineProfileStore.load()) }
             val scope = rememberCoroutineScope()
             val lifecycle = LocalLifecycleOwner.current.lifecycle
             val leaderboardClient = remember(onlineServerUrl) { LeaderboardClient(defaultHttpServerUrl = onlineServerUrl) }
-            val currentPlayerId = onlineProfile.sessionToken
-                ?: "guest_${onlineProfile.playerName.hashCode().toUInt().toString(16)}"
+            val allianceContentClient = remember(onlineServerUrl, requireSecureOnline) {
+                AllianceContentClient(onlineServerUrl, requireSecureOnline)
+            }
+            DisposableEffect(allianceContentClient) { onDispose { allianceContentClient.close() } }
             val serverConfigurationError = remember(onlineServerUrl, requireSecureOnline) {
                 ServerConfig.validationError(onlineServerUrl, requireSecureOnline)
             }
@@ -116,70 +173,6 @@ fun App(
             // Pre-warm the server (especially Render free tier) in the background on app launch
             LaunchedEffect(onlineServerUrl) {
                 leaderboardClient.warmup(onlineServerUrl)
-            }
-
-            fun syncOfflineMatchResult(finalState: GameState, difficulty: Difficulty) {
-                if (finalState.players.none { it.isAi }) return
-                val humanTeam = finalState.players.firstOrNull { !it.isAi }?.team ?: Team.BLUE
-                val isWin = finalState.winner == humanTeam
-                val delta = when {
-                    finalState.winner == null -> 2
-                    isWin -> when (difficulty) {
-                        Difficulty.HARD -> 15
-                        Difficulty.MEDIUM -> 10
-                        Difficulty.EASY -> 5
-                    }
-                    else -> when (difficulty) {
-                        Difficulty.HARD -> -8
-                        Difficulty.MEDIUM -> -5
-                        Difficulty.EASY -> 0
-                    }
-                }
-                val seqCount = finalState.sequencesOf(humanTeam)
-                scope.launch {
-                    leaderboardClient.syncPlayerStats(
-                        PlayerSyncRequest(
-                            playerId = currentPlayerId,
-                            playerName = onlineProfile.playerName,
-                            ratingDelta = delta,
-                            isWin = isWin,
-                            sequencesCount = seqCount,
-                            snipesCount = 0
-                        )
-                    )
-                }
-            }
-
-            LaunchedEffect(onlineSession) {
-                val session = onlineSession ?: return@LaunchedEffect
-                var lastSyncedKey: String? = null
-                session.state.collect { onlineState ->
-                    val res = onlineState.result ?: return@collect
-                    val game = onlineState.game ?: return@collect
-                    val roomCode = onlineState.room?.code ?: ""
-                    val syncKey = "$roomCode:${game.view.turnNumber}:${res.winner}:${res.reason}"
-                    if (syncKey == lastSyncedKey) return@collect
-                    lastSyncedKey = syncKey
-
-                    val myTeam = game.view.players.firstOrNull { it.id == game.view.viewerId }?.team ?: return@collect
-                    val isWin = res.winner != null && res.winner == myTeam
-                    val delta = when {
-                        res.winner == null -> 5
-                        isWin -> 25
-                        else -> -15
-                    }
-                    val seqCount = game.state.sequencesOf(myTeam)
-                    leaderboardClient.syncPlayerStats(
-                        PlayerSyncRequest(
-                            playerId = currentPlayerId,
-                            playerName = onlineProfile.playerName,
-                            ratingDelta = delta,
-                            isWin = isWin,
-                            sequencesCount = seqCount,
-                            snipesCount = 0
-                        )
-                    )
-                }
             }
 
             // Keep a room resumable while the app is backgrounded. A process restart creates a new
@@ -211,7 +204,7 @@ fun App(
             ) {
                 Crossfade(
                     targetState = currentScreen,
-                    animationSpec = tween(durationMillis = 350)
+                    animationSpec = tween(durationMillis = if (reduceMotion) 0 else 350)
                 ) { screen ->
                     when (screen) {
                         AppScreen.MENU -> {
@@ -228,7 +221,6 @@ fun App(
 
                             MenuScreen(
                                 onStartGame = { config, players, difficulty ->
-                                    var syncedTurn = -1
                                     val controller = GameViewModel(
                                         initialConfig = config,
                                         initialPlayers = players,
@@ -237,10 +229,6 @@ fun App(
                                             if (nextState.isGameOver) {
                                                 offlineStorage.clearSavedGame()
                                                 savedGame = null
-                                                if (syncedTurn != nextState.turnNumber) {
-                                                    syncedTurn = nextState.turnNumber
-                                                    syncOfflineMatchResult(nextState, difficulty)
-                                                }
                                             } else {
                                                 val prevElapsed = savedGame?.elapsedSeconds ?: 0
                                                 val toSave = SavedOfflineGame(
@@ -265,7 +253,6 @@ fun App(
                                 },
                                 onResumeGame = savedGame?.let { saved ->
                                     {
-                                        var syncedTurn = -1
                                         val controller = GameViewModel(
                                             initialConfig = saved.gameState.config,
                                             initialPlayers = saved.gameState.players,
@@ -275,10 +262,6 @@ fun App(
                                                 if (nextState.isGameOver) {
                                                     offlineStorage.clearSavedGame()
                                                     savedGame = null
-                                                    if (syncedTurn != nextState.turnNumber) {
-                                                        syncedTurn = nextState.turnNumber
-                                                        syncOfflineMatchResult(nextState, saved.aiDifficulty)
-                                                    }
                                                 } else {
                                                     val prevElapsed = savedGame?.elapsedSeconds ?: saved.elapsedSeconds
                                                     val toSave = SavedOfflineGame(
@@ -301,6 +284,7 @@ fun App(
                                 },
                                 savedGameSummary = savedSummary,
                                 onStartOnline = { currentScreen = AppScreen.ONLINE_LOBBY },
+                                onStartAlliance = { currentScreen = AppScreen.ALLIANCE },
                                 settings = menuSettings,
                                 onSettingsChange = { newSettings ->
                                     menuSettings = newSettings
@@ -314,7 +298,9 @@ fun App(
                                     )
                                 },
                                 isNightTheme = isNightTheme,
-                                onToggleNightTheme = { isNightTheme = it },
+                                onToggleNightTheme = { glazeTheme = if (it) GlazeTheme.TRA_DEM else GlazeTheme.HOA_LAM },
+                                glazeTheme = glazeTheme,
+                                onSelectGlazeTheme = { glazeTheme = it },
                                 soundEnabled = soundEnabled,
                                 onToggleSound = { enabled ->
                                     soundEnabled = enabled
@@ -326,19 +312,23 @@ fun App(
                                     vibrationEnabled = enabled
                                     offlineStorage.savePreferences(offlineStorage.loadPreferences().copy(vibrationEnabled = enabled))
                                 },
+                                reduceMotion = reduceMotion,
+                                onToggleReduceMotion = { enabled ->
+                                    reduceMotion = enabled
+                                    offlineStorage.savePreferences(offlineStorage.loadPreferences().copy(reduceMotion = enabled))
+                                },
                                 onStartTutorial = {
                                     showWelcomePrompt = false
                                     currentScreen = AppScreen.TUTORIAL
                                 },
-                                playerId = currentPlayerId,
-                                playerName = onlineProfile.playerName,
+                                playerId = onlineProfile.publicPlayerId,
                                 serverUrl = onlineServerUrl,
                             )
 
                             if (showWelcomePrompt) {
                                 MessageBox(
-                                    title = "Chào mừng đến với FiveLink!",
-                                    message = "Cờ bài chiến thuật kết hợp bài Tây & 5 quân liên tiếp. Bạn có muốn xem hướng dẫn nhanh (1 phút) để nắm cách đánh và ghép bài đặc biệt trước khi bắt đầu không?",
+                                    title = "Chào Mừng Đến Five Links!",
+                                    message = "Chiến thuật gốm Chu Đậu kết hợp bộ thẻ Tứ Quý và Mạch Ngũ Liên. Xem hướng dẫn nhanh 1 phút trước khi khai cuộc?",
                                     confirmText = "Hướng dẫn",
                                     dismissText = "Bỏ qua",
                                     onConfirm = {
@@ -360,10 +350,21 @@ fun App(
                             session = onlineSession,
                             initialPlayerName = onlineProfile.playerName,
                             serverConfigurationError = serverConfigurationError,
+                            invite = roomInvite,
+                            onInviteConsumed = { roomInvite = null },
+                            shareBase = allianceShareBase,
+                            openNative = openNativeAllianceLink,
+                            showInviteQr = showAllianceInviteQr,
+                            onHistory = { matchId ->
+                                contentLink = matchId?.let { AllianceLink.of(AllianceLink.Kind.REPLAY, it) }
+                                contentReturn = AppScreen.ONLINE_LOBBY
+                                currentScreen = AppScreen.ALLIANCE_CONTENT
+                            },
                             onConnect = { playerName ->
                                 onlineSession?.close()
-                                val resumeToken = onlineProfile.takeIf { it.playerName == playerName }?.sessionToken
-                                val profile = OnlineProfile(playerName = playerName, sessionToken = resumeToken)
+                                val profile = onlineProfile.takeIf {
+                                    it.playerName == playerName && it.publicPlayerId != null
+                                } ?: OnlineProfile(playerName = playerName)
                                 onlineProfile = profile
                                 onlineProfileStore.save(profile)
                                 onlineSession = OnlineSession(
@@ -371,9 +372,19 @@ fun App(
                                         playerName = playerName,
                                         scope = scope,
                                         url = onlineServerUrl.trim(),
-                                        initialSessionToken = resumeToken,
+                                        initialSessionToken = profile.sessionToken,
                                         onSessionTokenChanged = { token ->
-                                            onlineProfile = onlineProfile.copy(sessionToken = token)
+                                            if (token == null) {
+                                                onlineProfile = OnlineProfile(playerName = playerName)
+                                                onlineProfileStore.save(onlineProfile)
+                                            }
+                                        },
+                                        onWelcome = { welcome ->
+                                            onlineProfile = OnlineProfile(
+                                                playerName = playerName,
+                                                sessionToken = welcome.sessionToken,
+                                                publicPlayerId = welcome.playerId,
+                                            )
                                             onlineProfileStore.save(onlineProfile)
                                         },
                                     ),
@@ -421,6 +432,28 @@ fun App(
                                 )
                             }
                         }
+
+                        AppScreen.ALLIANCE -> AllianceScreen(
+                            active = currentScreen == AppScreen.ALLIANCE,
+                            onExit = { currentScreen = AppScreen.MENU },
+                        )
+                        AppScreen.ALLIANCE_CONTENT -> AllianceContentScreen(
+                            initialLink = contentLink,
+                            client = allianceContentClient,
+                            profile = onlineProfile,
+                            shareBase = allianceShareBase,
+                            openNative = openNativeAllianceLink,
+                            onExit = { currentScreen = contentReturn },
+                            onPlay = { currentScreen = AppScreen.ONLINE_LOBBY },
+                            curated = curated,
+                            completed = completedChallenges,
+                            onSolved = { id ->
+                                completedChallenges = (completedChallenges + id).toList().takeLast(200).toSet()
+                                offlineStorage.savePreferences(offlineStorage.loadPreferences().copy(
+                                    completedAllianceChallenges = completedChallenges,
+                                ))
+                            },
+                        )
 
                         AppScreen.TUTORIAL -> TutorialScreen(
                             onFinishTutorial = {

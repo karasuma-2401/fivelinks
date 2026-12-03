@@ -57,6 +57,19 @@ object TacticalPatterns {
         return connectors
     }
 
+    internal fun findAllPairs(hand: Hand): List<Pair<Card, Card>> = buildList {
+        for ((index, first) in hand.cards.withIndex()) {
+            for (second in hand.cards.drop(index + 1)) {
+                if (isPair(first, second)) add(first to second)
+            }
+        }
+    }
+
+    internal fun findStraightFlushes(hand: Hand): List<List<Card>> =
+        hand.cards.groupBy { it.suit }.values.flatMap { cards ->
+            combinations5(cards).filter(::isStraightFlush)
+        }
+
     fun findStraightFlush(hand: Hand): List<Card>? {
         val cardsBySuit = hand.cards.groupBy { it.suit }
         for ((_, suitedCards) in cardsBySuit) {

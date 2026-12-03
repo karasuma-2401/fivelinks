@@ -31,6 +31,14 @@ data class ServerMetricsPayload(
     val jvmTotalMemoryMb: Long,
     val jvmMaxMemoryMb: Long,
     val availableProcessors: Int,
+    val allianceSpectatorJoins: Long = 0,
+    val allianceResumes: Long = 0,
+    val allianceJournalCommits: Long = 0,
+    val allianceJournalCommitMillis: Long = 0,
+    val allianceJournalRetries: Long = 0,
+    val allianceReplayReads: Long = 0,
+    val allianceChallengePublishes: Long = 0,
+    val allianceChallengeReveals: Long = 0,
 )
 
 class ServerMetrics {
@@ -39,6 +47,14 @@ class ServerMetrics {
     val totalGamesFinished = AtomicLong(0)
     val totalMovesSubmitted = AtomicLong(0)
     val totalRateLimitHits = AtomicLong(0)
+    val allianceSpectatorJoins = AtomicLong(0)
+    val allianceResumes = AtomicLong(0)
+    val allianceJournalCommits = AtomicLong(0)
+    val allianceJournalCommitMillis = AtomicLong(0)
+    val allianceJournalRetries = AtomicLong(0)
+    val allianceReplayReads = AtomicLong(0)
+    val allianceChallengePublishes = AtomicLong(0)
+    val allianceChallengeReveals = AtomicLong(0)
 
     val uptimeSeconds: Long
         get() = (System.currentTimeMillis() - startTimeMillis) / 1000L
@@ -74,6 +90,14 @@ class ServerMetrics {
             jvmTotalMemoryMb = runtime.totalMemory() / mb,
             jvmMaxMemoryMb = runtime.maxMemory() / mb,
             availableProcessors = runtime.availableProcessors(),
+            allianceSpectatorJoins = allianceSpectatorJoins.get(),
+            allianceResumes = allianceResumes.get(),
+            allianceJournalCommits = allianceJournalCommits.get(),
+            allianceJournalCommitMillis = allianceJournalCommitMillis.get(),
+            allianceJournalRetries = allianceJournalRetries.get(),
+            allianceReplayReads = allianceReplayReads.get(),
+            allianceChallengePublishes = allianceChallengePublishes.get(),
+            allianceChallengeReveals = allianceChallengeReveals.get(),
         )
     }
 }

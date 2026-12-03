@@ -8,6 +8,7 @@ package com.karasuma.fivelinks.fivelinks_cmp.online
 data class OnlineProfile(
     val playerName: String = DEFAULT_PLAYER_NAME,
     val sessionToken: String? = null,
+    val publicPlayerId: String? = null,
 )
 
 interface OnlineProfileStore {

@@ -30,6 +30,12 @@ Android chỉ cho phép kết nối không mã hóa tới `localhost` / `127.0.0
 - **iOS:** `Configuration/Config.xcconfig` đặt `ONLINE_SERVER_URL`; cấu hình Release phải thay bằng `wss://…/ws` trước distribution.
 - **Web/Wasm:** sửa `<meta name="fivelinks-server-url">` trong `app/webApp/src/webMain/resources/index.html` thành `wss://…/ws` trước khi publish. Chỉ trang chạy tại `localhost` mới được phép dùng `ws://`.
 
+### Link và QR Liên minh
+
+- Android dùng `-PonlineShareWebUrl=https://…`, Desktop dùng `FIVELINKS_SHARE_WEB_URL`, iOS dùng build setting `ALLIANCE_SHARE_WEB_URL`. Địa chỉ này cần trỏ tới bản Web sử dụng cùng backend với app native.
+- Bản Web tạo link và QR từ địa chỉ đang mở. Người nhận có thể chơi ngay trên Web hoặc chọn **Mở trong ứng dụng** để mở qua `fivelinks://open`.
+- Trên localhost, link QR mở được từ thiết bị chỉ khi thiết bị đó truy cập được host Web tương ứng. Dùng cùng địa chỉ Web có thể truy cập từ thiết bị khi kiểm tra QR liên máy.
+
 `ServerConfig.validationError()` chỉ chấp nhận URL `ws://` hoặc `wss://` kết thúc bằng `/ws`.
 
 ## 3. Các lớp phía app (`app/shared/.../online/`)
