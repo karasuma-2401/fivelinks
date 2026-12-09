@@ -1,6 +1,6 @@
-# AI-GUIDE — Triển khai lõi AI Five Links (học tập & tự code)
+# AI-GUIDE — Triển khai lõi AI Họa Men (học tập & tự code)
 
-> Dự án: **fivelinks-cmp**  
+> Dự án: **Họa Men** (repo `fivelinks-cmp`)  
 > Mục đích: hướng dẫn **tự tay triển khai** từ đầu đến cuối (AlphaZero tối giản: Tactical → ISMCTS → Heuristic/Neural + ONNX).  
 > Tài liệu này **không thay thế** source hiện tại — bạn thêm/sửa code theo từng phase khi học.  
 > Cập nhật: 23/07/2026 (Phase 2 tests)  
@@ -34,7 +34,7 @@
 
 ### 1.1 Bạn sẽ xây gì?
 
-Bot AI cho game kiểu **Sequence / Five Links**:
+Bot AI cho game **Họa Men** (Cờ Gốm Ngũ Liên — lấy cảm hứng từ luật nối chuỗi 5):
 
 | Lớp | Vai trò |
 |-----|---------|

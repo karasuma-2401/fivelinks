@@ -1,4 +1,6 @@
-# Alliance — phạm vi và tiến độ
+# Họa Men — Ghi chú kỹ thuật chế độ Liên Minh (Archive / Backend)
+
+> **Cập nhật 10/12/2026:** Chế độ **Liên Minh 2v2** đã được ẩn khỏi Menu chính của **Họa Men 2.0** theo định hướng tập trung vào trải nghiệm 1v1 tinh gọn (Đấu AI, 2 Người Một Máy, Sảnh Trực Tuyến 1v1). Tài liệu bên dưới lưu trữ các quyết định kỹ thuật & migration PostgreSQL vẫn được bảo toàn ở tầng backend/protocol để tương thích dữ liệu cũ.
 
 ## Quyết định hiện tại ngày 03/12/2026
 

@@ -1,6 +1,6 @@
 # M1–M4 Screen Architecture & Authentic Chu Đậu Component Patterns
 
-Every screen in Five Links must feel like an authentic **15th-century Vietnamese
+Every screen in **Họa Men** must feel like an authentic **15th-century Vietnamese
 Chu Đậu ceramic artifact** — never a Material 3 Android Settings page.
 
 ## 1. Core Reusable Primitives (`ui/components/PorcelainComponents.kt`)
@@ -17,13 +17,10 @@ Chu Đậu ceramic artifact** — never a Material 3 Android Settings page.
 
 ### A. `MenuScreen` — **Đĩa Gốm Hoa Lam Chu Đậu (Play-First)**
 - **Top bar**: Single quiet ceramic Settings icon at top-right (zero inline toggles on the home screen).
-- **Centerpiece (upper ~50%)**: `ChuDauHeroMedallion` breathing inside generous *Lưu Bạch* negative space, followed by Serif `"FIVE LINKS"` (`CobaltInkDeep`) and `"Gốm Hoa Lam · Chiến Thuật · Liên Minh"`.
+- **Centerpiece (upper ~50%)**: `ChuDauHeroMedallion` breathing inside generous *Lưu Bạch* negative space, followed by calligraphic `"Họa Men"` (`CobaltInkDeep`) and `"Cờ Gốm Ngũ Liên · Gốm Hoa Lam Chu Đậu"`.
 - **Resumable Match (conditional)**: Slim *Bổ Ô* porcelain strip above the main buttons only when an unfinished offline game exists.
-- **Primary Navigation**: 3 sculpted `BoOCartoucheButton`s:
-  1. **BẮT ĐẦU VÁN ĐẤU** (*Đấu trí AI · 2 người*) — Brushed cobalt ink wash fill
-  2. **LIÊN MINH 2v2** (*4 người · Tiếp Sức*) — Milky ash-glaze with *Chỉ Lam Đôi*
-  3. **SẢNH TRỰC TUYẾN** (*Phòng mã · Khán giả · Replay*) — Milky ash-glaze with *Chỉ Lam Đôi*
-- **Bottom Ledger**: Quiet inline Serif links (`Xếp hạng · Sổ luật · Hướng dẫn`).
+- **Primary Navigation**: Sculpted `BoOCartoucheButton`s for **Vào Lò** (Đấu AI / 2 Người Một Máy) and **Sảnh Trực Tuyến** (1v1 Phòng mã gốm). *(Liên Minh 2v2 is intentionally hidden from the main Menu.)*
+- **Bottom Ledger**: Quiet inline links (`Bảng Vinh Danh · Sổ Luật · Hướng Dẫn`).
 
 ### B. `GameScreen` & `AllianceScreen` (1v1 & 2v2 Tabletop)
 - Board sits inside a *Men Tro Trấu* tray locked by `VanhNauSoCoLa` outer lip + `Chỉ Lam Đôi` inner frame.

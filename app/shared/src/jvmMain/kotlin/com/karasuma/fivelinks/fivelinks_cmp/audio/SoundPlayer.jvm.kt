@@ -14,7 +14,7 @@ actual fun rememberPlatformSoundPlayer(): PlatformSoundPlayer =
 
 private object JvmSoundPlayer : PlatformSoundPlayer {
     private val executor = Executors.newCachedThreadPool { runnable ->
-        Thread(runnable, "FiveLinks-JvmAudio").apply { isDaemon = true }
+        Thread(runnable, "HoaMen-JvmAudio").apply { isDaemon = true }
     }
 
     override fun playPcm16Mono(samples: ShortArray, sampleRate: Int) {

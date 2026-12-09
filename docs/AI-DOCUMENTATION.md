@@ -1,8 +1,8 @@
-# Five Links AI System Documentation
+# Họa Men AI System Documentation
 
-> Project: **fivelinks-cmp**  
-> Purpose: This document provides a comprehensive overview of the Five Links AI system, its architecture, implementation details, training workflow, and performance benchmarks. It serves as the primary reference for understanding and maintaining the AI.  
-> Last Updated: 24/10/2026
+> Project: **Họa Men** (repo `fivelinks-cmp`)  
+> Purpose: This document provides a comprehensive overview of the Họa Men AI system, its architecture, implementation details, training workflow, and performance benchmarks. It serves as the primary reference for understanding and maintaining the AI.  
+> Last Updated: 10/12/2026
 
 ---
 
@@ -39,7 +39,7 @@
 
 ## 1. Overview & Goals
 
-The Five Links AI system is designed to provide an intelligent opponent for the Sequence/Five Links game. It employs a simplified AlphaZero-like approach, combining tactical rules, Monte Carlo Tree Search (MCTS) with determinization for imperfect information games, and a hybrid evaluation engine that can leverage both heuristics and neural networks.
+The Họa Men AI system is designed to provide an intelligent opponent for Họa Men (Cờ Gốm Ngũ Liên — Classic and Hỏa Biến / Tactical modes). It employs a simplified AlphaZero-like approach, combining tactical rules, Monte Carlo Tree Search (MCTS) with determinization for imperfect information games, and a hybrid evaluation engine that can leverage both heuristics and neural networks.
 
 **Key AI Components:**
 

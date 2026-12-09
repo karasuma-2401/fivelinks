@@ -1,171 +1,66 @@
-# Five Links — Roadmap hoàn thiện sản phẩm
+# Họa Men — Lộ trình Phát triển Sản phẩm (Roadmap)
 
-> Cập nhật: 25/10/2026  
-> Trạng thái: P0, P1, P2, P3, P4, P5 đã hoàn tất trong source và pass 100% test suites (`:core:jvmTest`, `:app:shared:jvmTest`, `:server:test`). P6 là định hướng tính năng hậu phát hành (post-launch scope).
+> Cập nhật: 10/12/2026  
+> Trạng thái: **Họa Men 2.0 đã hoàn thiện và triển khai Production thực tế** — Backend Ktor + Neon PostgreSQL live trên Render (`https://fivelinks-server.onrender.com`), bản Web live trên Vercel (`https://fivelinks-game.vercel.app/`), Android APK đã kiểm chứng trên thiết bị thật, toàn bộ test suites (`:core:jvmTest`, `:app:shared:jvmTest`, `:server:test`) pass 100%.
 
-## 1. Mục tiêu phát hành
+---
 
-Phát hành một bản **Five Links** chơi được trọn vẹn trên Android và Web, với các chế độ:
+## 1. Mục tiêu Sản phẩm
 
-- Chơi với AI, hai người cùng thiết bị và online 1 đấu 1.
-- Luật Classic và Tactical (Craft Place, Craft Remove, Divine Wipe).
-- Trải nghiệm ổn định khi mất mạng, có thể chơi lại và có cấu hình server cho môi trường phát hành.
+Phát hành trọn vẹn **Họa Men (Cờ Gốm Ngũ Liên)** đa nền tảng trên **Android**, **Web** (và biên dịch sạch cho Desktop/iOS) với:
 
-Desktop và iOS tiếp tục được giữ khả năng biên dịch; mức độ kiểm thử/phát hành chính thức sẽ được quyết định ở giai đoạn release.
+- Trải nghiệm thẩm mỹ **gốm Hoa Lam & Tam Thái Chu Đậu thế kỷ XV** đồng bộ từ Menu, Bàn gốm, Bộ thẻ Tứ Quý/Tam Quý, hoạt ảnh bút lông & búa gốm, đến Sổ luật và Bảng Vinh Danh.
+- Ba chế độ cốt lõi cho người chơi: **Đấu AI Offline** (Dễ/Vừa/Khó), **2 Người Một Máy**, và **Đấu Trực Tuyến 1v1** (Protocol `1.4`).
+- Hai luật chơi: **Cổ Điển** và **Hỏa Biến** (Phối Men, Tam Quý `+1 Hỏa Lực`, Lò Nung, Tuyệt chiêu Hỏa Biến).
+- Bảng Vinh Danh **Lục Phẩm Lò Gốm** xác minh phía máy chủ + **Mã Chuyển Hồ Sơ** dùng chung đa thiết bị + thống kê **Luyện Tập Với AI (Cục Bộ)**.
 
-## 2. Hiện trạng đã kiểm chứng
+---
+
+## 2. Hiện trạng đã Kiểm chứng
 
 | Khu vực | Trạng thái | Ghi chú |
 |---|---|---|
-| Game domain | Hoàn thành nền tảng | Bàn 10×10, Sequence, Jack, bỏ lượt khi kẹt, Classic/Tactical và luật Divine Wipe đã có test. |
-| UI offline | Có thể chơi | Menu hỗ trợ AI hoặc pass-and-play; màn game, hiệu ứng, dark theme và luật chơi đã có. |
-| AI | Có lõi nâng cao | Tactical, determinization/MCTS, heuristic, hybrid evaluation, ONNX JVM/Android, self-play và test hiện diện. |
-| AI trong UI offline | P2 đã triển khai trong source | `GameViewModel` dùng `AiFacadeService` (tactical + MCTS/hybrid), chạy nền, có heuristic fallback và hủy lượt AI an toàn. |
-| Online server | Có lõi 1v1 | Room, đồng hồ lượt, reconnect, rematch, che bài đối thủ và WebSocket đã triển khai. |
-| Online client | Có hạ tầng | `OnlineClient`, `OnlineSession`, `OnlineGameController` và test có sẵn. |
-| Online trong app | P0 đã triển khai | Menu → lobby → game, tạo/vào phòng, reconnect/rematch/rời phòng và `OnlineGameController` đã được nối vào app. |
-| Cấu hình client online | P1 đã triển khai trong source | Android/iOS/Desktop/Web/Wasm có URL theo môi trường, token resume và lifecycle socket; staging/production thật còn thiếu. |
-| Production vận hành | Chưa có | Cần endpoint thật, giới hạn tải, quan sát hệ thống và pipeline CI/release. |
+| **Domain & Luật chơi** | ✅ Hoàn tất | Bàn gốm 10×10, Ngũ Liên, Phóng Bút/Rạn Men, Phối Men, Tam Quý `+1 Hỏa Lực`, Lò Nung, Hỏa Biến — 100% có unit test. |
+| **Thiết kế Chu Đậu & Tài sản vẽ tay** | ✅ Hoàn tất | 3 chất men (Hoa Lam, Men Ngọc, Trà Đêm), font *Thư Pháp Giao Long*, bộ thẻ Tứ Quý & Tam Quý, lưng thẻ *vảy cá*, hoạt ảnh xòe bài/bút lông/búa gốm. |
+| **AI Offline (Hybrid MCTS + ONNX)** | ✅ Hoàn tất | `GameViewModel` dùng `AiFacadeService` chạy nền, hủy an toàn khi đổi ván, 3 cấp độ Dễ/Vừa/Khó, fallback heuristic. |
+| **Lưu trữ Offline & Thống kê AI** | ✅ Hoàn tất | Tự động lưu/tiếp tục ván dở dang, lưu cài đặt, thống kê **Luyện Tập Với AI (Cục Bộ)** trên Android/Web/Desktop/iOS. |
+| **Online 1v1 & Protocol 1.4** | ✅ Live Production | Sảnh trực tuyến 1v1, mã phòng 6 ký tự, đồng hồ lượt, reconnect grace period, rematch, chống cheat qua `PlayerView`. |
+| **Bảng Vinh Danh & Mã Chuyển Hồ Sơ** | ✅ Live Production | Ghi ELO xác minh server vào Neon PostgreSQL (`verified_leaderboard`), 6 bậc **Lục Phẩm Lò Gốm**, CORS chuẩn cho Vercel, Mã Chuyển Hồ Sơ giữa Điện thoại & Web. |
+| **Triển khai & CI/CD** | ✅ Live Production | Render (Ktor Docker + Neon PostgreSQL), Vercel (Web JS), GitHub Actions CI (`ci.yml`, `keep-alive.yml`, `release.yml`). |
 
-### Nợ kỹ thuật đáng chú ý
+---
 
-- Tài liệu AI đã được đồng bộ với Search/MCTS, encoder, ONNX và xử lý priors cho Tactical.
-- Bộ test `:core:jvmTest`, `:app:shared:jvmTest` và `:server:test` đã chạy xanh; cần tiếp tục kiểm thử thủ công/benchmark trên thiết bị Android và trình duyệt Web mục tiêu.
+## 3. Các Chặng đã Hoàn thành (P0 – P6)
 
-## 3. Thứ tự triển khai
+### P0 — Multiplayer 1v1 khả dụng trong ứng dụng ✅
+- Điều hướng `MENU → ONLINE_LOBBY → GAME`, tạo/vào phòng mã gốm, chọn luật Cổ Điển/Hỏa Biến, đồng hồ lượt, reconnect, rematch và rời phòng an toàn.
 
-### P0 — Multiplayer khả dụng trong ứng dụng ✅
+### P1 — Cấu hình môi trường & Vòng đời kết nối ✅
+- URL kết nối theo môi trường cho Android/iOS/Desktop/Web (`wss://fivelinks-server.onrender.com/ws`), lưu tên và session token theo nền tảng, tự pause/resume WebSocket theo lifecycle.
 
-**Mục tiêu:** người dùng có thể tạo hoặc vào phòng, chơi một trận online hoàn chỉnh và quay lại menu an toàn.
+### P2 — Đồng nhất và hoàn thiện lõi AI ✅
+- Đưa `GameViewModel` qua `AiFacadeService` (Tactical + MCTS Determinization + Hybrid/ONNX), tối ưu budget Dễ/Vừa/Khó và bổ sung `AiRegressionTest`, `AiBenchmarkArenaTest`.
 
-1. Thêm điều hướng `MENU → ONLINE_LOBBY → GAME` trong `App`.
-2. Xây màn nhập/lưu tên người chơi và chọn “Chơi online”.
-3. Xây lobby: tạo phòng, nhập mã phòng, chọn `sequenceToWin`, bật/tắt Tactical, trạng thái chờ đối thủ.
-4. Nối `OnlineSession` và `OnlineGameController` với `GameScreen`.
-5. Hiển thị trạng thái kết nối, retry, đối thủ rớt mạng, thời gian xử thua, lỗi từ server, rematch và rời phòng.
-6. Bổ sung test cho navigation/state mapping và các luồng lỗi UI chính.
+### P3 — Trải nghiệm Offline & Bản sắc Họa Men 2.0 ✅
+- Lưu/khôi phục ván offline (`OfflineStorage`), Hướng dẫn tương tác (`TutorialScreen`), Sổ Luật Họa Men (`RulesDialog`), responsive 2 cột cho màn hình ngang/Desktop, âm thanh/rung và tùy chọn *Giảm chuyển động*.
+- Tái thiết kế toàn diện sang **Gốm Hoa Lam Chu Đậu**: bộ thẻ **Tứ Quý**, **Tam Quý (`1 Độc Bản · 11 Trân · 12 Kiệt`)** với thưởng `+1 Hỏa Lực`, hiệu ứng bút lông nối Ngũ Liên, búa gốm Rạn Men và xòe bài mặt lưng sứ Chu Đậu.
+- Gỡ mục *Liên Minh 2v2* khỏi Menu chính để tập trung trải nghiệm 1v1 tinh gọn.
 
-**Còn để xác nhận:** build/test hai client thật, reconnect trong thời gian cho phép và kiểm tra không còn session/job treo sau khi về menu.
+### P4 — Máy chủ Production (Render + Neon PostgreSQL) ✅
+- Biến môi trường chuẩn hóa (`OnlineConfig`), rate limiter, `/health/liveness`, `/health/readiness`, `/metrics`, graceful shutdown, Dockerfile Alpine JRE 21, xử lý rolling-deploy an toàn trên Render (`PostgresAllianceJournal.openOrNull` fallback) và CORS chuẩn cho Vercel.
 
-### P1 — Cấu hình môi trường và vòng đời kết nối 🚧
+### P5 — Release Engineering & Chất lượng ✅
+- CI đa nền tảng (`.github/workflows/ci.yml`), workflow phát hành artifact **Họa Men** (`.github/workflows/release.yml`), cách ly keystore signing, `SerializationCompatibilityTest`, `ProductionReadinessTest` và `LeaderboardRouteTest`.
 
-**Mục tiêu:** online không phụ thuộc `localhost` và chịu được vòng đời thực của mobile/web.
+### P6 — Vinh danh Lục Phẩm & Đồng bộ Đa thiết bị ✅
+- Ghi nhận ELO xác minh phía máy chủ sau mỗi trận Online 1v1 vào `verified_leaderboard`.
+- Bổ sung **Mã Chuyển Hồ Sơ** (`/api/profile/register`, `/api/profile/verify`) giúp cộng dồn điểm ELO giữa Điện thoại và Web mà không cần đăng ký mật khẩu/email.
+- Bổ sung bảng **Luyện Tập Với AI (Cục Bộ)** trong Hồ Sơ Nghệ Nhân.
 
-1. Thay `ServerConfig.DEV_URL` cố định bằng cấu hình build cho development, staging và production.
-2. Dùng `wss://` ở môi trường phát hành; chỉ giữ `ws://localhost` cho development.
-3. Lưu tên và session token an toàn theo nền tảng; khôi phục phiên khi app mở lại.
-4. Quản lý start/stop socket theo app lifecycle và hiển thị trạng thái khôi phục rõ ràng.
-5. Viết tài liệu local/staging/prod cho client và server.
+---
 
-**Đã triển khai:** Android debug/release URL theo Gradle property, Desktop URL theo JVM/env, iOS URL theo Xcode config, Web/Wasm URL theo thẻ meta trong `index.html`, profile store Android/iOS/Desktop/Web, lưu/khôi phục opaque session token và pause/resume socket theo lifecycle.
+## 4. Định hướng Tiếp theo (Post-2.0)
 
-**Còn để hoàn thành ngoài source:** provisioning staging/production thật, secret/secure-cookie cho hệ thống tài khoản sau này và kiểm thử lifecycle trên thiết bị Android/iOS/Web.
-
-### P2 — Đồng nhất và hoàn thiện AI ✅
-
-**Mục tiêu:** cấp độ AI trong menu thực sự phản ánh engine đã xây và không gây lag UI.
-
-1. Đưa `GameViewModel` qua `AiService`/`AiFacadeService`; giữ heuristic làm fallback an toàn.
-2. Cancellation-safe AI turn: rời game hoặc khởi tạo ván mới phải hủy tìm kiếm cũ.
-3. Đo latency và sức mạnh cho Easy/Medium/Hard; tinh chỉnh budget theo thiết bị/server.
-4. Xử lý neural cho Tactical một cách có chủ đích:
-   - ngắn hạn: heuristic priors khi có crafting/Divine Wipe, không dựa vào exception fallback;
-   - dài hạn: mở rộng codec, encoder, self-play và ONNX model để hỗ trợ toàn bộ action space Tactical.
-5. Bổ sung regression/arena test cho cả Classic và Tactical.
-
-**Đã triển khai:** `GameViewModel` gọi `AiFacadeService` trên dispatcher nền; khi facade lỗi thì heuristic chọn nước hợp lệ. Lượt AI được hủy khi tạo ván mới/rời game và generation token chặn kết quả cũ ghi đè state mới. Easy/Medium/Hard dùng budget search riêng (80/50 ms, 400/150 ms, 2000/600 ms). Neural policy chỉ áp dụng nước Classic, còn Craft/Divine Wipe giữ heuristic priors có chủ đích thay vì ném exception từ `ActionCodec`. `TacticalEngine` đã hỗ trợ chặn open-four bằng `CraftPlace`/`CraftRemove`/`DivineWipe`, và bộ test regression/arena (`AiRegressionTest`, `AiArenaTest`, `AiBenchmarkArenaTest`, `GameViewModelTest`) đã bao phủ cả Classic lẫn Tactical.
-
-**Còn để xác nhận ngoài source:** chạy benchmark/arena trên Android, Desktop và Web mục tiêu để chốt budget thực tế; action space, training data và ONNX model đầy đủ cho Tactical là hạng mục dài hạn.
-
-### P3 — Chất lượng trải nghiệm offline ✅
-
-**Mục tiêu:** game có thể chơi, tiếp tục và hiểu được mà không cần giải thích ngoài app.
-
-1. Lưu/khôi phục ván offline và cài đặt: tên, theme, luật gần đây, độ khó, âm thanh/rung qua `OfflineStorage` đa nền tảng (Android `SharedPreferences`, Desktop `java.util.prefs`, iOS `NSUserDefaults`, Web `localStorage`).
-2. Onboarding walkthrough trực quan (`OnboardingDialog`) 4 bước cho Sequence, Jack 1 mắt/2 mắt, chế tạo chiến thuật (Crafting) và Thiên Phạt (Divine Wipe); đồng thời giữ nguyên `RulesDialog` chi tiết.
-3. Hoàn thiện accessibility: semantic labels (`contentDescription`, `Role.Button`), hỗ trợ focus bàn phím trên Desktop/Web, kích thước chạm đạt chuẩn, và mô tả chi tiết bằng tiếng Việt cho quân bài và ô bàn cờ.
-4. Responsive layout hai chế độ cho `GameScreen`: giao diện dọc cho điện thoại nhỏ, và giao diện 2 cột thích ứng (`BoxWithConstraints`) cho màn hình ngang/tablet/desktop (bàn cờ bên trái, thanh chế tạo và bài trên tay bên phải).
-5. Tùy chọn âm thanh và rung (`SoundController`, `LocalSoundEnabled`, `LocalVibrationEnabled`) gắn vào `MenuScreen`, `BoardGrid`, `HandView`, và tắt rung khi người dùng tắt haptics.
-6. Kiểm thử đơn vị lưu trữ và tuần tự hóa ngoại tuyến (`OfflineStorageTest`) đạt 100% pass.
-
-**Đã triển khai:** Toàn bộ tính năng lưu trữ ván đấu và cài đặt ngoại tuyến, onboarding tương tác, a11y semantic labels, responsive 2-column layout, bộ chuyển đổi âm thanh/rung, và kiểm thử JVM/Android/Desktop đã hoàn tất và vượt qua toàn bộ test suite.
-
-**Definition of Done:** Người chơi mới có thể bắt đầu một ván, hiểu luật và nước đi ngay trong app thông qua onboarding, và tiếp tục ván đấu dở dang sau khi khởi động lại ứng dụng.
-
-
-### P4 — Server sẵn sàng vận hành ✅
-
-**Mục tiêu:** chạy server 1v1 an toàn và có thể quan sát trong môi trường staging/production.
-
-1. Đưa port, CORS/origin WebSocket, thời hạn room/session, giới hạn dung lượng và logging vào environment config (`OnlineConfig.fromEnvironment()`).
-2. Thêm rate limit (`RateLimiter`) trượt thời gian chống flood tin nhắn và thao tác đánh bài; thêm ngưỡng room (`MAX_ROOMS`) và session capacity (`MAX_SESSIONS`) trả về mã lỗi chuẩn `SERVER_BUSY` và `RATE_LIMITED`.
-3. Bổ sung các điểm cuối giám sát tiêu chuẩn production: `/health`, `/health/liveness`, `/health/readiness` (kiểm tra trạng thái tải và tắt máy), `/metrics` (uptime, RAM JVM, số phòng, số nước đi, số lượt hit rate-limit).
-4. Chuẩn hóa structured logging (`logback.xml`) với biến môi trường `LOG_LEVEL` linh hoạt cho console/container log.
-5. Thiết lập cơ chế Graceful Shutdown tự động qua `ApplicationStopping` của Ktor: báo hiệu trạng thái `SHUTTING_DOWN` cho Load Balancer ngắt traffic mới, gửi `RoomClosed(SERVER_SHUTDOWN)` cho toàn bộ phòng đang chơi để client trở về menu êm đẹp, sau đó đóng socket sạch sẽ.
-6. Đóng gói container đa tầng (`server/Dockerfile`) siêu nhẹ dựa trên Alpine JRE 21 với non-root user và healthcheck tích hợp.
-7. Soạn thảo tài liệu vận hành chi tiết `docs/SERVER_OPERATIONS.md` bao gồm bảng biến môi trường, Docker Compose, cấu hình Caddy/Nginx reverse proxy, quy trình rollback và sổ tay xử lý sự cố.
-8. Hoàn thiện bộ kiểm thử `ProductionReadinessTest`, `ApplicationTest`, và mở rộng `GameServerTest` bao phủ toàn bộ tính năng vận hành mới.
-
-**Đã triển khai:** Đầy đủ hạ tầng cấu hình, rate limiting, giám sát health/metrics, graceful shutdown, containerization và tài liệu vận hành; toàn bộ test suite máy chủ đạt 100% pass.
-
-**Definition of Done:** Staging và production chịu được kết nối lỗi, flood request, có log và metric giám sát đầy đủ, từ chối origin trái phép và tự động tắt máy/khởi động lại an toàn không làm đơ ứng dụng người chơi.
-
-
-### P5 — Release engineering và đảm bảo chất lượng ✅
-
-**Mục tiêu:** tạo bản phát hành lặp lại được và giảm lỗi hồi quy.
-
-1. Thiết lập CI tự động hóa (`.github/workflows/ci.yml`):
-   - Chạy toàn bộ test suite (`:core:jvmTest`, `:app:shared:jvmTest`, `:server:test`).
-   - Kiểm tra build artifacts đa nền tảng: Desktop JAR (`:app:desktopApp:jar`), Server distribution (`:server:installDist`), Web distribution (`:app:webApp:jsBrowserDistribution`).
-   - Kiểm tra assemble Android APK (`:app:androidApp:assembleDebug`).
-   - Kiểm tra đóng gói Docker image cho server (`server/Dockerfile`).
-2. Cách ly signing key và bí mật (`app/androidApp/build.gradle.kts`):
-   - Không commit `.jks`, `.keystore` hay `keystore.properties` vào repository (đã có trong `.gitignore`).
-   - Cung cấp cấu hình nạp keystore động từ environment variables trong CI (`KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) hoặc file `keystore.properties` ngoài Git.
-3. Bộ test hồi quy và tương thích serialization (`SerializationCompatibilityTest.kt`):
-   - Kiểm thử round-trip JSON serialization cho tất cả message client/server và `GameState`.
-   - Kiểm thử khả năng chịu lỗi và tương thích ngược/tiến khi payload JSON có thêm các trường chưa biết (unknown keys).
-   - Kiểm tra các mã lỗi mới (`RATE_LIMITED`, `SERVER_BUSY`) và lý do đóng phòng (`SERVER_SHUTDOWN`).
-4. Xây dựng tài liệu quy trình phát hành (`docs/RELEASE_CHECKLIST.md`):
-   - Chiến lược versioning (SemVer: Major.Minor.Patch) và `versionCode` mapping.
-   - Quality gates bắt buộc trước khi phát hành (Unit test, Integration test, Lint/Build, Security scan).
-   - Bảng checklist kiểm thử thủ công đa nền tảng (Android APK/AAB, Web Chrome/Safari/Firefox, Desktop JVM Windows/macOS/Linux).
-   - Quy trình Go/No-Go, quản lý rollback và chính sách quyền riêng tư / dữ liệu người dùng.
-
-**Đã triển khai:** Workflow CI/CD hoàn chỉnh trên GitHub Actions, cách ly secret signing, bộ test tương thích giao thức, và tài liệu release checklist toàn diện.
-
-**Definition of Done:** Một pipeline tạo được artifact phát hành, test xanh 100%, signing không chứa bí mật trong repo, và có checklist go/no-go chi tiết.
-
-### P6 — Tính năng sau bản phát hành đầu tiên
-
-Các hạng mục này không chặn bản chơi hoàn chỉnh, nên chỉ mở sau P0–P5:
-
-- Matchmaking ngẫu nhiên.
-- Tài khoản/guest identity, lịch sử trận và thống kê.
-- Leaderboard, rank/season và anti-abuse tương ứng.
-- Friends/invite, chat hoặc emote (cần moderation, report và chính sách lưu dữ liệu trước khi làm).
-- Chế độ đội nhiều người nếu gameplay và UX được thiết kế riêng; online hiện là 1v1.
-
-## 4. Phạm vi triển khai gần nhất
-
-Sau khi tài liệu này được chấp thuận, bắt đầu theo lát cắt dọc P0 theo thứ tự:
-
-1. Model navigation + dependency/lifecycle cho online session.
-2. Màn Online Lobby và create/join room.
-3. Nối lobby với `GameScreen` qua `OnlineGameController`.
-4. Room/reconnect/rematch/exit UI.
-5. Test, chạy test hiện có và sửa các lỗi phát hiện được.
-
-Không thêm tài khoản, leaderboard, chat, matchmaking hay persistence server trong lát cắt đầu tiên, để hoàn thành luồng online 1v1 đang dang dở trước.
-
-## 5. Các quyết định cần chốt trước P4–P6
-
-| Quyết định | Vì sao cần chốt |
-|---|---|
-| Nền tảng phát hành ưu tiên | Xác định mức kiểm thử và CI cho Android, Web, Desktop, iOS. |
-| Nơi host server và domain production | Quyết định `wss`, secrets, observability, chi phí và quy trình deploy. |
-| Guest-only hay tài khoản | Ảnh hưởng auth, quyền riêng tư, persistence và ranking. |
-| Có xếp hạng/chat hay không | Xác định yêu cầu moderation, anti-cheat và vận hành cộng đồng. |
-| Persist room hay hủy khi server restart | Ảnh hưởng kiến trúc dữ liệu và trải nghiệm reconnect. |
-
+- **Ghép trận nhanh (Quick Matchmaking):** Tự động ghép hai nghệ nhân đang tìm trận Online 1v1 mà không cần trao đổi mã phòng.
+- **Đào tạo lại mô hình ONNX cho toàn bộ luật Hỏa Biến 2.0:** Mở rộng `StateEncoder` & `ActionCodec` bao phủ cả Phối Men và thưởng Tam Quý `+1 Hỏa Lực`.
+- **Kiểm thử & phát hành chính thức iOS App Store / Google Play:** Hoàn thiện signing, kiểm thử thực tế trên iPhone và tối ưu bộ âm thanh gốm sứ.

@@ -108,7 +108,7 @@ private val CeladonColorScheme = lightColorScheme(
 
 /** Game-specific Chu Đậu / Lý–Trần ceramic & tea-table tokens that have no Material 3 slot. */
 @Immutable
-data class FiveLinksColors(
+data class HoaMenColors(
     val glazeTheme: GlazeTheme,
     val isNight: Boolean,
     val boardFrame: Color,
@@ -123,7 +123,7 @@ data class FiveLinksColors(
     val filigreeTint: Color,
 )
 
-private val LightGameColors = FiveLinksColors(
+private val LightGameColors = HoaMenColors(
     glazeTheme = GlazeTheme.HOA_LAM,
     isNight = false,
     boardFrame = MenTroTrauLight,
@@ -138,7 +138,7 @@ private val LightGameColors = FiveLinksColors(
     filigreeTint = CobaltMid,
 )
 
-private val CeladonGameColors = FiveLinksColors(
+private val CeladonGameColors = HoaMenColors(
     glazeTheme = GlazeTheme.MEN_NGOC,
     isNight = false,
     boardFrame = CeladonLight,
@@ -153,7 +153,7 @@ private val CeladonGameColors = FiveLinksColors(
     filigreeTint = CeladonMid,
 )
 
-private val NightGameColors = FiveLinksColors(
+private val NightGameColors = HoaMenColors(
     glazeTheme = GlazeTheme.TRA_DEM,
     isNight = true,
     boardFrame = MenTroTrauLight,
@@ -168,17 +168,17 @@ private val NightGameColors = FiveLinksColors(
     filigreeTint = CobaltMist,
 )
 
-private val LocalFiveLinksColors = staticCompositionLocalOf { LightGameColors }
+private val LocalHoaMenColors = staticCompositionLocalOf { LightGameColors }
 
-object FiveLinksTheme {
-    val colors: FiveLinksColors
+object HoaMenTheme {
+    val colors: HoaMenColors
         @Composable
         @ReadOnlyComposable
-        get() = LocalFiveLinksColors.current
+        get() = LocalHoaMenColors.current
 }
 
 @Composable
-fun FiveLinksTheme(
+fun HoaMenTheme(
     darkTheme: Boolean = false,
     glazeTheme: GlazeTheme = if (darkTheme) GlazeTheme.TRA_DEM else GlazeTheme.HOA_LAM,
     content: @Composable () -> Unit
@@ -195,12 +195,12 @@ fun FiveLinksTheme(
         GlazeTheme.TRA_DEM -> NightGameColors
     }
     CompositionLocalProvider(
-        LocalFiveLinksColors provides gameColors,
+        LocalHoaMenColors provides gameColors,
         LocalChuDauDisplayFont provides calligraphy
     ) {
         MaterialTheme(
             colorScheme = scheme,
-            typography = fiveLinksTypography(display = calligraphy),
+            typography = hoaMenTypography(display = calligraphy),
             content = content
         )
     }

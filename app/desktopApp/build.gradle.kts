@@ -25,12 +25,12 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "FiveLink"
-            packageVersion = "1.0.0"
+            packageName = "HoaMen"
+            packageVersion = "2.0.0"
 
-            windows { iconFile.set(project.file("icons/fivelink.ico")) }
-            macOS { iconFile.set(project.file("icons/fivelink.icns")) }
-            linux { iconFile.set(project.file("icons/fivelink.png")) }
+            windows { iconFile.set(project.file("icons/hoamen.ico")) }
+            macOS { iconFile.set(project.file("icons/hoamen.icns")) }
+            linux { iconFile.set(project.file("icons/hoamen.png")) }
         }
     }
 }

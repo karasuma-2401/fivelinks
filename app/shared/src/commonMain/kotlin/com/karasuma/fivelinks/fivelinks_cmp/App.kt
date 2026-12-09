@@ -44,7 +44,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.game.GameScreen
 import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.menu.MenuScreen
 import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.online.OnlineLobbyScreen
 import com.karasuma.fivelinks.fivelinks_cmp.ui.screens.tutorial.TutorialScreen
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaMenTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GlazeTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.GameController
 import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.GameViewModel
@@ -112,7 +112,7 @@ fun App(
         mutableStateOf(initialPrefs.toMenuSettings())
     }
 
-    FiveLinksTheme(darkTheme = isNightTheme, glazeTheme = glazeTheme) {
+    HoaMenTheme(darkTheme = isNightTheme, glazeTheme = glazeTheme) {
         CompositionLocalProvider(
             LocalProductTelemetry provides telemetry,
             LocalSoundController provides soundController,

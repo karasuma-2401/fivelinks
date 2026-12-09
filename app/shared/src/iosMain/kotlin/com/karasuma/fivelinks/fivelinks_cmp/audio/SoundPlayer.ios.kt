@@ -36,14 +36,14 @@ private class IosSoundPlayer(private val scope: CoroutineScope) : PlatformSoundP
         if (!session.setCategory(AVAudioSessionCategoryAmbient, error = null) ||
             !session.setActive(true, error = null)
         ) {
-            NSLog("Five Links could not activate game audio")
+            NSLog("Họa Men could not activate game audio")
             return
         }
         val wav = SoundSynthesizer.toWavBytes(samples, sampleRate)
         val data = wav.usePinned { NSData.create(bytes = it.addressOf(0), length = wav.size.toULong()) }
         val player = AVAudioPlayer(data = data, error = null)
         if (!player.prepareToPlay() || !player.play()) {
-            NSLog("Five Links could not play a game sound")
+            NSLog("Họa Men could not play a game sound")
             return
         }
         if (active.size == 8) active.removeAt(0).stop()

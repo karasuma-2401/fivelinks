@@ -85,7 +85,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauCalligraphyFont
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMist
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaMenTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiLuc
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
@@ -727,7 +727,7 @@ private fun TutorialCoachingBar(
     onNextStep: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
     val accent = if (isSuccess) TamThaiLuc else if (isNight) CobaltMist else CobaltMid
     Surface(
         modifier = modifier

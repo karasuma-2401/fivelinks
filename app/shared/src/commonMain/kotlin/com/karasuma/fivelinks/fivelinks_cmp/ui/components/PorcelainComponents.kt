@@ -83,7 +83,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMist
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltWash
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaMenTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GlazeTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenRanTeaInk
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauBase
@@ -116,7 +116,7 @@ fun ChuDauScreenFrame(
     showRimFrame: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val colors = FiveLinksTheme.colors
+    val colors = HoaMenTheme.colors
     val glaze = colors.glazeTheme
     val isNight = colors.isNight
     val bgBrush = when (glaze) {
@@ -339,7 +339,7 @@ fun BoOCartoucheButton(
     style: PorcelainPlaqueStyle = PorcelainPlaqueStyle.COBALT_PRIMARY,
     enabled: Boolean = true,
 ) {
-    val colors = FiveLinksTheme.colors
+    val colors = HoaMenTheme.colors
     val isNight = colors.isNight
     val isCeladon = colors.glazeTheme == GlazeTheme.MEN_NGOC
     val reduceMotion = LocalReduceMotion.current
@@ -545,7 +545,7 @@ fun ChuDauSettingsButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = FiveLinksTheme.colors
+    val colors = HoaMenTheme.colors
     val isNight = colors.isNight
     val isCeladon = colors.glazeTheme == GlazeTheme.MEN_NGOC
     val interactionSource = remember { MutableInteractionSource() }
@@ -609,7 +609,7 @@ fun PorcelainSurfacePanel(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -854,7 +854,7 @@ fun ChuDauDialogCloseButton(
     modifier: Modifier = Modifier,
     contentDescription: String = "Đóng"
 ) {
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
     val accent = MaterialTheme.colorScheme.primary
     Box(
         modifier = modifier
@@ -893,7 +893,7 @@ fun ChuDauDialogFrame(
     footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
     val accent = MaterialTheme.colorScheme.primary
     val outerShape = RoundedCornerShape(24.dp)
     val rimColor = VanhNauSoCoLa.copy(alpha = if (isNight) 0.72f else 0.58f)

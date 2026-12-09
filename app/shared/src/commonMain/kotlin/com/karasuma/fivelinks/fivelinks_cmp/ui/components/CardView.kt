@@ -55,7 +55,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauSerifFamily
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltWash
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaMenTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaBienEmber
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenRanTeaInk
@@ -132,7 +132,7 @@ fun PlayingCardFace(
         Rank.ACE -> TamThaiSon.copy(alpha = 0.85f)
         Rank.KING -> VanhNauSoCoLa.copy(alpha = 0.85f)
         Rank.QUEEN -> card.suit.color().copy(alpha = 0.72f)
-        else -> FiveLinksTheme.colors.cardEdge
+        else -> HoaMenTheme.colors.cardEdge
     }
 
     Box(
@@ -633,7 +633,7 @@ fun MiniCard(
     width: Dp = 26.dp
 ) {
     val shape = RoundedCornerShape(width * 0.18f)
-    val edge = FiveLinksTheme.colors.cardEdge
+    val edge = HoaMenTheme.colors.cardEdge
     Box(
         modifier = modifier
             .size(width, width * 1.25f)

@@ -95,7 +95,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMist
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltWash
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaMenTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GlazeTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.PureWhite
@@ -151,7 +151,7 @@ fun MenuScreen(
     var showRules by remember { mutableStateOf(false) }
     var showLeaderboard by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
     val effectiveReduceMotion = reduceMotion || LocalReduceMotion.current
 
     val hasResumeCard = savedGameSummary != null && onResumeGame != null
@@ -337,7 +337,7 @@ private fun ChuDauHeroPlate(
             settle.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessLow))
         }
     }
-    val colors = FiveLinksTheme.colors
+    val colors = HoaMenTheme.colors
     // Living ceramic motion: gentle breathing glaze sheen + floating tea-mist ink petals
     val sheen = if (reduceMotion) -1f else {
         val t = rememberInfiniteTransition()
@@ -604,7 +604,7 @@ private fun ResumeMatchCard(
     onDiscard: () -> Unit,
 ) {
     val cardShape = RoundedCornerShape(14.dp)
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
     val cleanSummary = remember(summary) {
         summary.replace("Độ khó: ", "AI ")
     }
@@ -808,7 +808,7 @@ private fun SettingToggle(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
     val accent = if (isNight) CobaltMist else CobaltMid
 
     Row(
@@ -863,7 +863,7 @@ private fun SettingToggle(
 @Composable
 @Preview(showBackground = true, showSystemUi = true)
 fun MenuScreenPreview() {
-    FiveLinksTheme {
+    HoaMenTheme {
         MenuScreen(
             onStartGame = { _, _, _ -> },
             onStartAlliance = {}
@@ -874,7 +874,7 @@ fun MenuScreenPreview() {
 @Composable
 @Preview(showBackground = true, showSystemUi = true)
 fun MenuScreenNightPreview() {
-    FiveLinksTheme(darkTheme = true) {
+    HoaMenTheme(darkTheme = true) {
         MenuScreen(
             onStartGame = { _, _, _ -> },
             onStartAlliance = {},

@@ -72,7 +72,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauCalligraphyFont
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMist
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaMenTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.VanhNauSoCoLa
@@ -233,7 +233,7 @@ private fun AllianceTopHeading(
     subtitle: String,
     onBack: () -> Unit
 ) {
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,

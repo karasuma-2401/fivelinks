@@ -67,7 +67,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauCalligraphyFont
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltWash
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaMenTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
@@ -489,7 +489,7 @@ private fun PlayerProfileTab(
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val accentPrimary = MaterialTheme.colorScheme.primary
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
 
     var showImportBox by remember { mutableStateOf(false) }
     var importCodeInput by remember { mutableStateOf("") }
@@ -866,7 +866,7 @@ private fun LocalAiPracticeCard(
     stats: LocalAiStats,
     modifier: Modifier = Modifier
 ) {
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.46f),

@@ -1,4 +1,4 @@
-"""Tiny policy-value net for Five Links (Phase 6)."""
+"""Tiny policy-value net for Họa Men (Phase 6)."""
 
 from __future__ import annotations
 

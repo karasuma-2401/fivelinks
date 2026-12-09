@@ -55,7 +55,7 @@ internal class ProductTelemetryClient(serverUrl: String, secure: Boolean, scope:
                     if (!sent) delay(1000)
                 }
             }
-            if (!sent) println("Five Links telemetry unavailable")
+            if (!sent) println("Họa Men telemetry unavailable")
         }
     }
 
@@ -65,7 +65,7 @@ internal class ProductTelemetryClient(serverUrl: String, secure: Boolean, scope:
         val event = ProductEvent(id, name, context, PRODUCT_BUILD_ID, contentId, step,
             rulesetId = if (context == ProductContext.TUTORIAL) "tutorial_v1" else com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceMatch.RULESET_ID)
         check(event.isValidClientEvent())
-        if (!events.trySend(event).isSuccess) println("Five Links telemetry queue is full")
+        if (!events.trySend(event).isSuccess) println("Họa Men telemetry queue is full")
     }
 
     fun close() {

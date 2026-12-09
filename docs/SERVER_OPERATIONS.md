@@ -1,6 +1,6 @@
-# Hướng dẫn Vận hành, Triển khai và Xử lý Sự cố Máy chủ FiveLink
+# Hướng dẫn Vận hành, Triển khai và Xử lý Sự cố Máy chủ Họa Men
 
-Tài liệu này cung cấp toàn bộ hướng dẫn cấu hình, vận hành, bảo trì, triển khai production/staging và quy trình xử lý sự cố cho máy chủ `server` của FiveLink (Ktor 3 + WebSocket).
+Tài liệu này cung cấp toàn bộ hướng dẫn cấu hình, vận hành, bảo trì, triển khai production/staging và quy trình xử lý sự cố cho máy chủ `server` của **Họa Men** (Ktor 3 + WebSocket + Neon PostgreSQL, tên dịch vụ cloud: `fivelinks-server`).
 
 ---
 
@@ -8,7 +8,8 @@ Tài liệu này cung cấp toàn bộ hướng dẫn cấu hình, vận hành, 
 
 - **Framework:** Ktor Server (Netty Engine) + Kotlinx Coroutines.
 - **Giao thức:**
-  - HTTP REST: Health check (`/health`), Metrics (`/metrics`), Protocol Version (`/protocol/version`).
+  - HTTP REST: Health check (`/health`, `/health/liveness`, `/health/readiness`), Metrics (`/metrics`), Protocol Version (`/protocol/version` — hiện tại `1.4`), Bảng Vinh Danh & Mã Chuyển Hồ Sơ (`/api/leaderboard`, `/api/profile/register`, `/api/profile/verify`), AI Move (`/ai/move`).
+  - CORS & Preflight (`OPTIONS`): Kiểm tra theo `ALLOWED_ORIGINS` để Web client trên Vercel (`https://fivelinks-game.vercel.app`) gọi REST & WebSocket an toàn.
   - WebSocket: `/ws` — Giao tiếp realtime hai chiều dạng văn bản khung JSON (dùng `ProtocolJson`).
 - **Mô hình Trạng thái:** Toàn bộ trạng thái ván đấu (`GameState`) được quản lý tập trung và an toàn trên RAM máy chủ thông qua Mutex. Người chơi chỉ nhận `PlayerView` (ẩn bài của đối thủ và deck cọc rút).
 
@@ -27,7 +28,7 @@ Tài liệu này cung cấp toàn bộ hướng dẫn cấu hình, vận hành, 
 | `MAX_ALLIANCE_SPECTATORS` | Integer | `16` | Số khán giả được giữ chỗ mỗi phòng Alliance. Dùng `0` để tắt nhận khán giả. |
 | `DATABASE_URL` | Secret | Trống | URL PostgreSQL dùng chung cho leaderboard và Alliance. Role trong URL cần quyền tạo bảng và đọc/ghi. |
 | `NEON_DATABASE_URL` | Secret | Trống | Dùng nếu `DATABASE_URL` trống. |
-| `ALLIANCE_REQUIRE_PERSISTENCE` | Boolean | `false` | Blueprint Render đặt `true`. Máy chủ từ chối khởi động nếu chưa cấu hình kết nối PostgreSQL cho Alliance. |
+| `ALLIANCE_REQUIRE_PERSISTENCE` | Boolean | `false` | Blueprint Render đặt `false` để tránh deadlock writer lock khi rolling-deploy không downtime. Khi `false`, server vẫn kết nối Neon cho `verified_leaderboard` và tự fallback sạch nếu journal lock đang thuộc instance cũ. |
 | `ALLIANCE_REPLAY_RETENTION_DAYS` | Integer | `90` | Tên biến tương thích cũ cho thời hạn giữ payload journal và telemetry. Phải lớn hơn 0. |
 | `ALLIANCE_DATABASE_JDBC_URL` | String | Trống | Ghi đè tùy chọn khi cần chỉ định kết nối Direct riêng cho Alliance. |
 | `ALLIANCE_DATABASE_USER` | String | Trống | Tài khoản dùng khi thiết lập URL JDBC ghi đè. |
@@ -147,26 +148,26 @@ ORDER BY build_id, context, name;
 ### 4.1. Build Image Docker
 Từ thư mục gốc dự án:
 ```bash
-docker build -f server/Dockerfile -t fivelinks-server:latest .
+docker build -f server/Dockerfile -t hoamen-server:latest .
 ```
 
 ### 4.2. Khởi chạy Container
 ```bash
 docker run -d \
-  --name fivelinks-server \
+  --name hoamen-server \
   -p 8080:8080 \
   -e PORT=8080 \
   -e LOG_LEVEL=INFO \
-  -e ALLOWED_ORIGINS="https://fivelinks.app,http://localhost:8080" \
-  fivelinks-server:latest
+  -e ALLOWED_ORIGINS="https://fivelinks-game.vercel.app,http://localhost:8080" \
+  hoamen-server:latest
 ```
 
 ### 4.3. Docker Compose mẫu
 ```yaml
 version: '3.8'
 services:
-  fivelinks-server:
-    image: fivelinks-server:latest
+  hoamen-server:
+    image: hoamen-server:latest
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -249,9 +250,9 @@ Nếu phiên bản mới phát sinh lỗi hồi quy nghiêm trọng:
 2. **Kích hoạt rollback phiên bản container trước:**
    ```bash
    # Nếu dùng Docker tag:
-   docker stop fivelinks-server
-   docker rm fivelinks-server
-   docker run -d --name fivelinks-server -p 8080:8080 fivelinks-server:v1.0.0-previous
+   docker stop hoamen-server
+   docker rm hoamen-server
+   docker run -d --name hoamen-server -p 8080:8080 hoamen-server:v2.0.0-previous
    ```
 3. **Xác nhận client:** Kiểm tra `/protocol/version` để đảm bảo tương thích ngược với client app đã phát hành trên các kho ứng dụng.
 

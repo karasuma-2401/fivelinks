@@ -32,7 +32,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.BrandRed
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauCalligraphyFont
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauSerifFamily
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaMenTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauBase
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
@@ -169,7 +169,7 @@ private fun RuleSection(
     subtitle: String,
     content: @Composable () -> Unit
 ) {
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
     val cardBg = if (isNight) Color(0xFF241E19) else MenTroTrauBase.copy(alpha = 0.58f)
     val rim = MaterialTheme.colorScheme.primary.copy(alpha = if (isNight) 0.25f else 0.20f)
     val shape = RoundedCornerShape(18.dp)

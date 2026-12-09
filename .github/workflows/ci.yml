@@ -125,7 +125,7 @@ jobs:
       - name: Upload Android Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: fivelinks-android-debug
+          name: hoamen-android-debug
           path: app/androidApp/build/outputs/apk/debug/*.apk
 
   build-docker:
@@ -147,7 +147,7 @@ jobs:
           context: .
           file: ./server/Dockerfile
           push: false
-          tags: fivelinks-server:test
+          tags: hoamen-server:test
 
   build-ios:
     name: Verify iOS Simulator Host

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- FiveLink Chu Đậu Porcelain: Men Tro Trấu (#EAECE6) backdrop for hand-painted porcelain plate icon. -->
+    <!-- Họa Men Chu Đậu Porcelain: Men Tro Trấu (#EAECE6) backdrop for hand-painted porcelain plate icon. -->
     <color name="ic_launcher_background">#EAECE6</color>
-    <color name="fivelink_splash_background">#EAECE6</color>
+    <color name="hoamen_splash_background">#EAECE6</color>
     <!-- Shown before Compose draws its first frame; matches the in-app Men Tro Trấu background. -->
-    <color name="fivelink_window_background">#EAECE6</color>
+    <color name="hoamen_window_background">#EAECE6</color>
 </resources>

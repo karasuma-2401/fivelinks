@@ -43,7 +43,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMist
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaMenTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiLuc
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
@@ -68,7 +68,7 @@ fun BoardCell(
     interactive: Boolean = true,
     animateChipIn: Boolean = true,
 ) {
-    val colors = FiveLinksTheme.colors
+    val colors = HoaMenTheme.colors
     val background = if (isCorner || card == null) colors.cornerCell else card.suit.cardBackground()
     // Harmonize valid placement glow with the tile's Tứ Quý pigment (Son Đỏ for Mai/Cúc, Hoa Lam for Trúc/Tùng)
     val placementAccent = card?.suit?.color() ?: CobaltMid

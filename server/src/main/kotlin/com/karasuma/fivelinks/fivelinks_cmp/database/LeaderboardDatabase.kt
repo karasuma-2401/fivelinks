@@ -90,7 +90,7 @@ class LeaderboardDatabase(
                 connectionTimeout = 8000
                 idleTimeout = 30000
                 maxLifetime = 60000
-                poolName = "FiveLinksNeonPool"
+                poolName = "HoaMenNeonPool"
             }
             val ds = HikariDataSource(config)
             initSchema(ds)

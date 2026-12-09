@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.LocalReduceMotion
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaMenTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.KintsugiGold
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.PorcelainCobalt
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.PorcelainCobaltDeep
@@ -53,7 +53,7 @@ fun SegmentedSelector(
     fontSize: TextUnit = if (options.size >= 3) 11.5.sp else 13.sp,
 ) {
     val reduceMotion = LocalReduceMotion.current
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
     val trackShape = RoundedCornerShape(12.dp)
     val thumbShape = RoundedCornerShape(9.dp)
     val thumbBg = if (isNight) PorcelainIvory else PorcelainCobalt

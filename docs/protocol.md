@@ -1,8 +1,8 @@
-# Tài liệu ghi chép: Thư mục `protocol`
+# Tài liệu Giao thức Mạng — Họa Men (`protocol`)
 
-> Dự án: **fivelinks-cmp**  
+> Dự án: **Họa Men** (repo `fivelinks-cmp`)  
 > Vị trí: `core/src/commonMain/kotlin/com/karasuma/fivelinks/fivelinks_cmp/protocol/`  
-> Cập nhật: 05/10/2026 (giao thức **1.1**: phòng chơi online 1 đấu 1, server WebSocket `/ws`)
+> Cập nhật: 10/12/2026 (giao thức **1.4**: phòng chơi online 1v1, luật Hỏa Biến & Lò Nung `kilnFire`, server WebSocket `/ws`)
 
 ---
 

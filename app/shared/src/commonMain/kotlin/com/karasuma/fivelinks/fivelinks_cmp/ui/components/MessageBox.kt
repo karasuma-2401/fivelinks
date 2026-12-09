@@ -49,7 +49,7 @@ import androidx.compose.ui.window.Dialog
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauCalligraphyFont
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMist
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaMenTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSonLight
@@ -72,7 +72,7 @@ fun MessageBox(
     dismissText: String = "Hủy",
     destructive: Boolean = true
 ) {
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
     val container = MaterialTheme.colorScheme.surface
     val titleColor = MaterialTheme.colorScheme.onSurface
     val bodyColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -213,7 +213,7 @@ private fun AlertAction(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val pressedTint = if (FiveLinksTheme.colors.isNight) Color.White.copy(alpha = 0.08f) else CobaltMid.copy(alpha = 0.07f)
+    val pressedTint = if (HoaMenTheme.colors.isNight) Color.White.copy(alpha = 0.08f) else CobaltMid.copy(alpha = 0.07f)
 
     Box(
         modifier = modifier

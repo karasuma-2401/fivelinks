@@ -31,7 +31,7 @@ val LocalChuDauDisplayFont = staticCompositionLocalOf<FontFamily> { ChuDauSerifF
 
 /**
  * Authentic Vietnamese calligraphic brushstroke family (`Fz Thư Pháp Giao Long`)
- * used for Hero titles (`Five Links`), Bổ Ô cartouche buttons, screen headers,
+ * used for Hero titles (`Họa Men`), Bổ Ô cartouche buttons, screen headers,
  * and ceremonial moments (`Hỏa Biến`, `Chiến Thắng`).
  *
  * Note: Avoid `·`, `–`, `—`, `…` inside calligraphy strings (use `-` or `...` instead).
@@ -69,7 +69,7 @@ fun montserratFontFamily(): FontFamily {
 }
 
 @Composable
-fun fiveLinksTypography(display: FontFamily = chuDauCalligraphyFontFamily()): Typography {
+fun hoaMenTypography(display: FontFamily = chuDauCalligraphyFontFamily()): Typography {
     val sans = montserratFontFamily()
     return remember(sans, display) {
         fun style(family: FontFamily, weight: FontWeight, size: Int, lineHeight: TextUnit, letterSpacing: Double) = TextStyle(

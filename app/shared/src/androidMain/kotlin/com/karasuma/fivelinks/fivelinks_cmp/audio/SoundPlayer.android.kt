@@ -13,7 +13,7 @@ actual fun rememberPlatformSoundPlayer(): PlatformSoundPlayer =
 
 private object AndroidSoundPlayer : PlatformSoundPlayer {
     private val executor = Executors.newCachedThreadPool { runnable ->
-        Thread(runnable, "FiveLinks-Audio").apply { isDaemon = true }
+        Thread(runnable, "HoaMen-Audio").apply { isDaemon = true }
     }
 
     override fun playPcm16Mono(samples: ShortArray, sampleRate: Int) {

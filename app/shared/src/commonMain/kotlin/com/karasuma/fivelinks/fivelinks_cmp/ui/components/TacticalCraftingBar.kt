@@ -46,7 +46,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.Card
 import com.karasuma.fivelinks.fivelinks_cmp.domain.ceramicOrder
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaMenTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauBase
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
@@ -98,7 +98,7 @@ private fun TacticalCard(
     onSelectKilnPower: (KilnPower?) -> Unit,
 ) {
     val shape = RoundedCornerShape(18.dp)
-    val isNight = FiveLinksTheme.colors.isNight
+    val isNight = HoaMenTheme.colors.isNight
 
     val accentRim = when (action) {
         is TacticalAction.PairWild -> CobaltMid.copy(alpha = 0.45f)

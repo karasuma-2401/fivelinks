@@ -1,6 +1,6 @@
-# Chạy thử chơi online khi phát triển
+# Chạy thử chơi Online — Họa Men (Môi trường Phát triển)
 
-> P0 đã hoàn thành luồng online trong app. Server chạy trên laptop, app debug kết nối tới `ws://localhost:8080/ws` (`ServerConfig.DEV_URL`).
+> Server chạy trên laptop hoặc cloud Render (`wss://fivelinks-server.onrender.com/ws`), app debug cục bộ có thể kết nối tới `ws://localhost:8080/ws` (`ServerConfig.DEV_URL`).
 
 ## 1. Bật server
 
@@ -8,7 +8,7 @@
 ./gradlew :server:run
 ```
 
-Server nghe ở cổng **8080**. Kiểm tra nhanh: mở `http://localhost:8080/health` → `Heath OK`.
+Server nghe ở cổng **8080**. Kiểm tra nhanh: mở `http://localhost:8080/health` → `Health OK`.
 Dừng server bằng `Ctrl+C` trong terminal đang chạy nó.
 
 ## 2. Kết nối từ từng nền tảng
@@ -26,14 +26,14 @@ Android chỉ cho phép kết nối không mã hóa tới `localhost` / `127.0.0
 - **Android debug:** mặc định `ws://localhost:8080/ws`, phù hợp với `adb reverse`.
 - **Android debug trên staging:** truyền `-PonlineDebugServerUrl=wss://staging.example.com/ws` khi build.
 - **Android release:** CI phải truyền `-PonlineReleaseServerUrl=wss://play.example.com/ws`. Nếu bỏ trống, nút kết nối bị khóa và báo lỗi cấu hình thay vì thử `localhost` trong bản phát hành.
-- **Desktop:** truyền JVM property `-Dfivelinks.serverUrl=wss://…/ws` hoặc environment `FIVELINKS_SERVER_URL`.
+- **Desktop:** truyền JVM property `-Dhoamen.serverUrl=wss://…/ws` hoặc environment `HOAMEN_SERVER_URL` (vẫn hỗ trợ tương thích ngược `-Dfivelinks.serverUrl` và `FIVELINKS_SERVER_URL`).
 - **iOS:** `Configuration/Config.xcconfig` đặt `ONLINE_SERVER_URL`; cấu hình Release phải thay bằng `wss://…/ws` trước distribution.
-- **Web/Wasm:** sửa `<meta name="fivelinks-server-url">` trong `app/webApp/src/webMain/resources/index.html` thành `wss://…/ws` trước khi publish. Chỉ trang chạy tại `localhost` mới được phép dùng `ws://`.
+- **Web/Wasm:** sửa `<meta name="fivelinks-server-url">` trong `app/webApp/src/webMain/resources/index.html` thành `wss://…/ws` trước khi publish (hiện trỏ mặc định tới `wss://fivelinks-server.onrender.com/ws`). Chỉ trang chạy tại `localhost` mới được phép dùng `ws://`.
 
-### Link và QR Liên minh
+### Link và QR mời phòng
 
-- Android dùng `-PonlineShareWebUrl=https://…`, Desktop dùng `FIVELINKS_SHARE_WEB_URL`, iOS dùng build setting `ALLIANCE_SHARE_WEB_URL`. Địa chỉ này cần trỏ tới bản Web sử dụng cùng backend với app native.
-- Bản Web tạo link và QR từ địa chỉ đang mở. Người nhận có thể chơi ngay trên Web hoặc chọn **Mở trong ứng dụng** để mở qua `fivelinks://open`.
+- Android dùng `-PonlineShareWebUrl=https://…`, Desktop dùng `HOAMEN_SHARE_WEB_URL` (fallback `FIVELINKS_SHARE_WEB_URL`), iOS dùng build setting `ALLIANCE_SHARE_WEB_URL`. Địa chỉ này cần trỏ tới bản Web (`https://fivelinks-game.vercel.app`) sử dụng cùng backend với app native.
+- Bản Web tạo link và QR từ địa chỉ đang mở. Người nhận có thể chơi ngay trên Web hoặc chọn **Mở trong ứng dụng** để mở qua scheme tương thích `fivelinks://open`.
 - Trên localhost, link QR mở được từ thiết bị chỉ khi thiết bị đó truy cập được host Web tương ứng. Dùng cùng địa chỉ Web có thể truy cập từ thiết bị khi kiểm tra QR liên máy.
 
 `ServerConfig.validationError()` chỉ chấp nhận URL `ws://` hoặc `wss://` kết thúc bằng `/ws`.

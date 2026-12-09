@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
 
 // =============================================================================
-// Five Links — 15th-Century Vietnamese Chu Đậu & Bát Tràng Ceramic Palette
+// Họa Men — 15th-Century Vietnamese Chu Đậu & Bát Tràng Ceramic Palette
 // (Men Tro Trấu · Bút Pháp Lam Dưới Men · Vành Nâu Sô-cô-la · Gốm Tam Thái)
 // =============================================================================
 

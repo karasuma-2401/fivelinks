@@ -64,8 +64,7 @@ Tam Thái* (second-fire three-mineral overglaze).
 
 ## 3. Typography & `LocalReduceMotion`
 
-- **Serif Display + Clean Supporting Sans**: Bundle a Vietnamese-complete Serif
-  (e.g., `Lora` / `Playfair Display` / `Noto Serif`) for `"FIVE LINKS"`, *Bổ Ô*
-  titles, and tile numerals; keep sans-serif minimal for dense metadata.
+- **Calligraphy Display + Clean Supporting Sans**: Bundle Vietnamese brush calligraphy (`Thư Pháp Giao Long`) for `"Họa Men"`, *Bổ Ô* titles, and ceremonial banners, paired with classical Serif for compact tile numerals (`1..12`) and `Montserrat` sans-serif for dense metadata.
+- **Three Glaze Themes (`HoaMenTheme` / `GlazeTheme`)**: `HOA_LAM` (*Men Tro Trấu* light), `MEN_NGOC` (*Lý–Trần Celadon*), and `TRA_DEM` (*Phòng Trà Gỗ Gụ* night).
 - **`LocalReduceMotion`**: When enabled, disable brush-reveal animations, chip
   drop springs, and pulsing halos while keeping full contrast and static beauty.

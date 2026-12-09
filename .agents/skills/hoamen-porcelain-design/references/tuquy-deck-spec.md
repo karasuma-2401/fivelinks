@@ -1,6 +1,6 @@
 # Tứ Quý Porcelain Deck Specification (Zero Western Cards)
 
-Five Links replaces Western poker suits and Jack/Queen/King clutter at the **UI
+**Họa Men** replaces Western poker suits and Jack/Queen/King clutter at the **UI
 presentation layer** while keeping `core` domain classes (`Card`, `Suit`,
 `Rank`), AI ONNX encoding, offline saves, and WebSocket protocol 100% intact.
 
@@ -41,15 +41,15 @@ second. Therefore non-Jack board tiles use clean, sequential numerals:
 > `Rank.ACE.value = 14`. Because `isSuitedConnector` checks `abs(r1.value - r2.value) == 1`,
 > `Rank.TEN` and `Rank.QUEEN` differ by 2 (NOT adjacent!).
 > Therefore, to prevent misleading players into thinking `10` and `11` connect:
-> - **Recommended display labels for non-Jack tiles**: `1` (`ACE`), `2`..`10`, **`H`** (*Hậu* = `QUEEN`), **`V`** (*Vương* = `KING`) — OR `A`, `2..10`, `Q`, `K` — so `10` does NOT falsely look consecutive with `Q` (`11`)!
-> - **Standard default in Five Links Porcelain**: Use **`1`** (`ACE`), **`2`..`10`**, **`H`** (*Hậu* — `QUEEN`), **`V`** (*Vương* — `KING`) so every rule in `TacticalPatterns.isSuitedConnector` (`1-2`, `2-3..9-10`, `H-V`, `V-1`) is 100% honest and zero players get confused!
+> - **Standard default in Họa Men 2.0 (Tam Quý)**: Use **`1` (*Độc Bản* — `ACE`)**, **`2`..`10`**, **`11` (*Trân* — `QUEEN`)**, **`12` (*Kiệt* — `KING`)** with bespoke Chu Đậu porcelain halos (*Bổ Ô*, *Băng Cánh Sen*, *vảy cá*) and a kiln-fire badge (`+1 Hỏa Lực` in Hỏa Biến mode).
+> - **Power Tiles (`Rank.JACK`)**: Rendered as **PHÓNG BÚT** (two-eyed wild place) and **RẠN MEN** (one-eyed ceramic mallet remove).
 
 ## 3. Power Tiles (Replacing One-Eyed & Two-Eyed Jacks)
 
 | Domain Rule | Porcelain Tile Name | Visual Design | Meaning |
 |---|---|---|---|
-| `card.isTwoEyedJack()` (`J♣`, `J♦`) | **LẬP THẾ** | Deep `PorcelainCobalt` glazed body, `KintsugiGold` border & 8-petal lotus placement star, ivory label `"LẬP THẾ"` | Place your ceramic token on any empty tile |
-| `card.isOneEyedJack()` (`J♠`, `J♥`) | **PHÁ THẾ** | `PorcelainIvory` men rạn body with `PorcelainCinnabar` disc fractured by `KintsugiGold` Kintsugi shatter veins, label `"PHÁ THẾ"` | Remove 1 unlocked opponent token |
+| `card.isTwoEyedJack()` (`J♣`, `J♦`) | **PHÓNG BÚT** | Hand-painted cobalt brush medallion (`art_phong_but`) with *Chỉ Lam Đôi* framing | Place your ceramic token on any empty tile |
+| `card.isOneEyedJack()` (`J♠`, `J♥`) | **RẠN MEN** | Hand-painted cracked ceramic mallet emblem (`art_ran_men`) in *Tam Thái Son* | Remove 1 unlocked opponent token |
 
 ## 4. Corner Free Tiles (4 Corners of the 10×10 Board)
 

@@ -64,11 +64,11 @@ jobs:
       - name: Prepare Android Release Assets
         run: |
           mkdir -p dist
-          cp app/androidApp/build/outputs/apk/debug/*.apk dist/FiveLink-android-debug.apk
+          cp app/androidApp/build/outputs/apk/debug/*.apk dist/HoaMen-android-debug.apk
           if [ -f app/androidApp/build/outputs/apk/release/androidApp-release.apk ]; then
-            cp app/androidApp/build/outputs/apk/release/androidApp-release.apk dist/FiveLink-android-release.apk
+            cp app/androidApp/build/outputs/apk/release/androidApp-release.apk dist/HoaMen-android-release.apk
           elif [ -f app/androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk ]; then
-            cp app/androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk dist/FiveLink-android-release-unsigned.apk
+            cp app/androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk dist/HoaMen-android-release-unsigned.apk
           fi
 
       - name: Upload Android Artifacts
@@ -111,7 +111,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew :app:desktopApp:packageUberJarForCurrentOS --no-daemon --console=plain
           mkdir -p dist
-          cp app/desktopApp/build/compose/jars/*.jar dist/FiveLink-desktop-${{ matrix.os_name }}.jar
+          cp app/desktopApp/build/compose/jars/*.jar dist/HoaMen-desktop-${{ matrix.os_name }}.jar
 
       - name: Upload Desktop Artifact
         uses: actions/upload-artifact@v4
@@ -143,9 +143,9 @@ jobs:
           chmod +x ./gradlew
           ./gradlew :app:webApp:wasmJsBrowserDistribution :app:webApp:jsBrowserDistribution :server:distZip --no-daemon --console=plain
           mkdir -p dist
-          (cd app/webApp/build/dist/wasmJs/productionExecutable && zip -r ../../../../../../dist/FiveLink-web-wasmJs.zip .)
-          (cd app/webApp/build/dist/js/productionExecutable && zip -r ../../../../../../dist/FiveLink-web-js.zip .)
-          cp server/build/distributions/server-*.zip dist/FiveLink-server-bundle.zip
+          (cd app/webApp/build/dist/wasmJs/productionExecutable && zip -r ../../../../../../dist/HoaMen-web-wasmJs.zip .)
+          (cd app/webApp/build/dist/js/productionExecutable && zip -r ../../../../../../dist/HoaMen-web-js.zip .)
+          cp server/build/distributions/server-*.zip dist/HoaMen-server-bundle.zip
 
       - name: Upload Web & Server Artifacts
         uses: actions/upload-artifact@v4
@@ -170,7 +170,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
-          name: "FiveLink ${{ github.event.inputs.tag_name || github.ref_name }}"
+          name: "Họa Men ${{ github.event.inputs.tag_name || github.ref_name }}"
           generate_release_notes: true
           files: release-assets/*
 

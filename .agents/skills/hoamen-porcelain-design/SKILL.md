@@ -1,17 +1,17 @@
 ---
-name: fivelinks-porcelain-design
+name: hoamen-porcelain-design
 description: >-
   Bespoke 15th-century Vietnamese Chu Đậu & Bát Tràng Blue-and-White Porcelain
-  (Gốm Hoa Lam & Tam Thái) design system and UI engineering skill for the Five
-  Links Compose Multiplatform game. Use whenever designing, redesigning,
-  reviewing, or implementing any UI screen, component, theme, animation, dialog,
-  or visual asset across Menu, Classic/Tactical Game, Alliance 2v2, Online Lobby,
-  Spectator, Replay, and Challenge modes.
+  (Gốm Hoa Lam & Tam Thái) design system and UI engineering skill for the Họa
+  Men (Cờ Gốm Ngũ Liên) Compose Multiplatform game. Use whenever designing,
+  redesigning, reviewing, or implementing any UI screen, component, theme,
+  animation, dialog, or visual asset across Menu, Cổ Điển / Hỏa Biến Game,
+  Sảnh Trực Tuyến 1v1, Hướng Dẫn, Sổ Luật, and Bảng Vinh Danh.
 ---
 
-# Five Links — Gốm Hoa Lam Chu Đậu & Bát Tràng Design System
+# Họa Men — Gốm Hoa Lam Chu Đậu & Bát Tràng Design System
 
-Five Links is crafted as an authentic **15th-century Vietnamese Chu Đậu & Bát
+**Họa Men** (Cờ Gốm Ngũ Liên) is crafted as an authentic **15th-century Vietnamese Chu Đậu & Bát
 Tràng Underglaze Blue-and-White Ceramic (*Gốm Hoa Lam & Tam Thái*)** tabletop
 artifact — grounded in real museum pottery craft rather than generic digital
 blue-and-gold templates.
@@ -24,8 +24,9 @@ blue-and-gold templates.
   Thái* 3-mineral team palette, typography, and `LocalReduceMotion`.
 - [Tứ Quý Porcelain Deck Specification](./references/tuquy-deck-spec.md) —
   1-to-1 domain-to-visual mapping replacing Western playing cards with brushed
-  ceramic *Tứ Quý* emblems (*Hoa Mai · Hoa Cúc · Lá Trúc · Tán Tùng*) and power
-  tiles (**Lập Thế** / **Phá Thế**).
+  ceramic *Tứ Quý* emblems (*Hoa Mai · Hoa Cúc · Lá Trúc · Tán Tùng*), bespoke
+  *Tam Quý* cards (`1 Độc Bản · 11 Trân · 12 Kiệt` → `+1 Hỏa Lực`), and power
+  tiles (**Phóng Bút** / **Rạn Men**).
 - [M1–M4 Screen Architecture & Component Patterns](./references/screen-patterns.md)
   — play-first, uncluttered layouts built around *Lưu Bạch* (negative space),
   *Chỉ Lam Đôi* (double cobalt rings), *Bổ Ô* (ceramic cartouche plaques),

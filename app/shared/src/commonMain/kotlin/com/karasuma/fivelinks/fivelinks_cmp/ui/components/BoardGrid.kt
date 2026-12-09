@@ -97,7 +97,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.rememberImpactHaptics
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.BrandDark
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.BrandRed
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauCalligraphyFont
-import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaMenTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldGlow
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
@@ -158,7 +158,7 @@ fun BoardGrid(
             repeatMode = RepeatMode.Reverse
         )
     )
-    val colors = FiveLinksTheme.colors
+    val colors = HoaMenTheme.colors
     val haptic = LocalHapticFeedback.current
     val vibrationEnabled = LocalVibrationEnabled.current
     val soundController = LocalSoundController.current
