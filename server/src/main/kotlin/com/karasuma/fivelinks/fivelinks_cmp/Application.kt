@@ -13,12 +13,15 @@ import com.karasuma.fivelinks.fivelinks_cmp.route.aiRoute
 import com.karasuma.fivelinks.fivelinks_cmp.route.gameRoute
 import com.karasuma.fivelinks.fivelinks_cmp.route.leaderboardRoute
 import com.karasuma.fivelinks.fivelinks_cmp.route.allianceStatsRoute
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.request.httpMethod
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.WebSockets
@@ -71,6 +74,23 @@ fun Application.module(
 ) {
     install(ContentNegotiation) {
         json(ProtocolJson)
+    }
+    intercept(ApplicationCallPipeline.Plugins) {
+        val origin = call.request.headers[HttpHeaders.Origin] ?: return@intercept
+        if (config.isOriginAllowed(origin)) {
+            call.response.headers.append(HttpHeaders.AccessControlAllowOrigin, origin)
+            call.response.headers.append(HttpHeaders.Vary, HttpHeaders.Origin)
+            call.response.headers.append(HttpHeaders.AccessControlAllowMethods, "GET, POST, OPTIONS")
+            call.response.headers.append(HttpHeaders.AccessControlAllowHeaders, "Content-Type, Accept")
+            call.response.headers.append(HttpHeaders.AccessControlMaxAge, "86400")
+            if (call.request.httpMethod == HttpMethod.Options) {
+                call.respond(HttpStatusCode.NoContent)
+                finish()
+            }
+        } else if (call.request.httpMethod == HttpMethod.Options) {
+            call.respond(HttpStatusCode.Forbidden)
+            finish()
+        }
     }
     install(WebSockets) {
         // Mobile connections often die without a goodbye; pings notice within half a minute.

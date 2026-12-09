@@ -7,13 +7,17 @@ import com.karasuma.fivelinks.fivelinks_cmp.model.ProfileRegisterResponse
 import com.karasuma.fivelinks.fivelinks_cmp.model.ProfileVerifyRequest
 import com.karasuma.fivelinks.fivelinks_cmp.model.ProfileVerifyResponse
 import com.karasuma.fivelinks.fivelinks_cmp.model.RankTier
+import com.karasuma.fivelinks.fivelinks_cmp.online.OnlineConfig
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProtocolJson
 import com.karasuma.fivelinks.fivelinks_cmp.route.leaderboardRoute
 import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.options
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.application.install
@@ -117,5 +121,33 @@ class LeaderboardRouteTest {
             setBody(ProtocolJson.encodeToString(ProfileVerifyRequest("0123456789abcdef0123456789abcdef")))
         }
         assertEquals(HttpStatusCode.NotFound, unknownResp.status)
+    }
+
+    @Test
+    fun corsAllowsConfiguredWebOriginAndHandlesPreflight() = testApplication {
+        val db = LeaderboardDatabase(inMemoryOnly = true)
+        application {
+            module(
+                config = OnlineConfig(allowedOrigins = setOf("https://fivelinks-game.vercel.app")),
+                database = db,
+            )
+        }
+        val preflight = client.options("/api/profile/verify") {
+            header(HttpHeaders.Origin, "https://fivelinks-game.vercel.app")
+        }
+        assertEquals(HttpStatusCode.NoContent, preflight.status)
+        assertEquals("https://fivelinks-game.vercel.app", preflight.headers[HttpHeaders.AccessControlAllowOrigin])
+
+        val blocked = client.options("/api/profile/verify") {
+            header(HttpHeaders.Origin, "https://evil.example")
+        }
+        assertEquals(HttpStatusCode.Forbidden, blocked.status)
+        assertNull(blocked.headers[HttpHeaders.AccessControlAllowOrigin])
+
+        val getResp = client.get("/api/leaderboard/verified") {
+            header(HttpHeaders.Origin, "https://fivelinks-game.vercel.app")
+        }
+        assertEquals(HttpStatusCode.OK, getResp.status)
+        assertEquals("https://fivelinks-game.vercel.app", getResp.headers[HttpHeaders.AccessControlAllowOrigin])
     }
 }

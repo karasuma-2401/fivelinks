@@ -912,8 +912,8 @@ fun ChuDauDialogFrame(
         ) {
             Box(
                 modifier = modifier
-                    .fillMaxWidth()
                     .widthIn(max = maxWidth)
+                    .fillMaxWidth()
                     .heightIn(max = maxHeight)
                     .shadow(
                         elevation = if (isNight) 16.dp else 20.dp,
