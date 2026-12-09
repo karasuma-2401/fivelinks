@@ -76,10 +76,17 @@ object GameEngine {
 
     /**
      * Awards +1 Hỏa Lực Lò Nung (capped at [GameState.MAX_KILN_FIRE]) when playing in tactical mode
-     * and the player performs a qualifying ceramic-craft action (near a corner or cutting an opponent line).
+     * and the player performs a qualifying ceramic-craft action:
+     * playing a Tam Quý card (1 Độc Bản · 11 Trân · 12 Kiệt), placing near a corner, or cutting an opponent line.
      */
-    internal fun shouldAwardKilnFireForPlace(stateBefore: GameState, pos: BoardPosition, team: Team): Boolean {
+    internal fun shouldAwardKilnFireForPlace(
+        stateBefore: GameState,
+        pos: BoardPosition,
+        team: Team,
+        card: Card? = null
+    ): Boolean {
         if (!stateBefore.config.enableTacticalCrafting) return false
+        if (card?.rank?.isTamQuy() == true) return true
         if (isNearCorner(pos)) return true
         val lines = BoardLines.throughPosition[pos] ?: return false
         val oppTeams = stateBefore.config.teams - team
@@ -106,7 +113,7 @@ object GameEngine {
 
     fun applyPlace(state: GameState, move: Move.Place): GameState {
         val player = state.players.first { it.id == move.playerId }
-        val gainedFire = shouldAwardKilnFireForPlace(state, move.position, player.team)
+        val gainedFire = shouldAwardKilnFireForPlace(state, move.position, player.team, move.card)
         val chipsAfter = state.chips.place(move.position, player.team)
         val handAfter = state.handOf(player).without(move.card)
         val (card, deck) = state.deck.draw()

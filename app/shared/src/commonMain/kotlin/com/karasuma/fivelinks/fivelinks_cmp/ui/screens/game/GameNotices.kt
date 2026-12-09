@@ -4,6 +4,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.GameState
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Move
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
 import com.karasuma.fivelinks.fivelinks_cmp.domain.isJack
+import com.karasuma.fivelinks.fivelinks_cmp.domain.isTamQuy
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.GameNotice
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.LineIcon
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.displayName
@@ -45,16 +46,21 @@ internal fun moveNotice(previous: GameState, current: GameState, id: Long): Game
         )
     }
 
+    val isTamQuyFireBonus = move is Move.Place &&
+        move.card.rank.isTamQuy() &&
+        current.config.enableTacticalCrafting &&
+        current.kilnFireOf(mover.team) > previous.kilnFireOf(mover.team)
+
     // Against the AI the player already knows what they just did, except for signature moments.
-    if (soloVsAi && !mover.isAi && move !is Move.DivineWipe && move !is Move.CraftTuQuy) return null
+    if (soloVsAi && !mover.isAi && move !is Move.DivineWipe && move !is Move.CraftTuQuy && !isTamQuyFireBonus) return null
 
     val actor = actorName(mover.team, current, soloVsAi)
     val teamColor = mover.team.primaryColor()
     return when (move) {
-        is Move.Place -> if (move.card.isJack()) {
-            GameNotice(id, "$actor dùng Phóng Bút, điểm men vào", teamColor, LineIcon.Sparkle, current.board.cardAt(move.position))
-        } else {
-            GameNotice(id, "$actor điểm men vào", teamColor, LineIcon.Chip, current.board.cardAt(move.position))
+        is Move.Place -> when {
+            move.card.isJack() -> GameNotice(id, "$actor dùng Phóng Bút, điểm men vào", teamColor, LineIcon.Sparkle, current.board.cardAt(move.position))
+            isTamQuyFireBonus -> GameNotice(id, "$actor điểm Tam Quý (+1 Hỏa Lực) tại", GoldAccent, LineIcon.KilnFlame, current.board.cardAt(move.position))
+            else -> GameNotice(id, "$actor điểm men vào", teamColor, LineIcon.Chip, current.board.cardAt(move.position))
         }
         is Move.CraftPlace ->
             GameNotice(id, "$actor Phối Men hợp đôi, điểm tự do vào", teamColor, LineIcon.Sparkle, current.board.cardAt(move.position))

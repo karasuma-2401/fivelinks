@@ -14,6 +14,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -228,7 +229,9 @@ fun HandView(
         )
     )
 
-    // Opening deal fan-flip choreography: cards flip smoothly from Chu Đậu porcelain back to Tứ Quý face on game start
+    // Opening deal fan-flip choreography:
+    // 1) Hold 320ms so Menu->Game crossfade finishes while all 7 Chu Đậu porcelain backs are visible in a tight fan.
+    // 2) Smoothly fan out into the curved arc, then cascade-flip left-to-right from PorcelainCardBack to front Tứ Quý faces!
     val dealFlip = remember(gameState.config.seed, owner.id) {
         Animatable(if (!reduceMotion && gameState.turnNumber == 0) 0f else 1f)
     }
@@ -236,7 +239,8 @@ fun HandView(
         if (reduceMotion) {
             dealFlip.snapTo(1f)
         } else if (dealFlip.value < 1f) {
-            dealFlip.animateTo(1f, tween(durationMillis = 680, easing = FastOutSlowInEasing))
+            delay(320)
+            dealFlip.animateTo(1f, tween(durationMillis = 1150, easing = FastOutSlowInEasing))
         }
     }
 
@@ -367,11 +371,14 @@ fun HandView(
                     val dragX = if (isDraggingThis) dragOffset.x else 0f
 
                     val targetX = startX + step * index
+                    val fanSpread = (dealFlip.value / 0.34f).coerceIn(0f, 1f)
+                    val centerX = (maxWidth - cardWidth) / 2
+                    val fannedTargetX = centerX + (targetX - centerX) * fanSpread
                     val animatedX by animateDpAsState(
-                        targetValue = targetX,
+                        targetValue = fannedTargetX,
                         animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
                     )
-                    val effectiveX = if (isDraggingThis) targetX else animatedX
+                    val effectiveX = if (isDraggingThis) targetX else if (dealFlip.value < 1f) fannedTargetX else animatedX
 
                     Box(
                         modifier = Modifier
@@ -495,8 +502,9 @@ fun HandView(
                         val cardFlipT = if (dealFlip.value >= 1f) {
                             1f
                         } else {
-                            val staggerStart = (index * 0.075f).coerceAtMost(0.45f)
-                            ((dealFlip.value - staggerStart) / 0.55f).coerceIn(0f, 1f)
+                            // Cards stay on Chu Đậu porcelain back during fan-out (0..0.24), then cascade-flip left-to-right!
+                            val staggerStart = 0.22f + (index * 0.075f).coerceAtMost(0.45f)
+                            ((dealFlip.value - staggerStart) / 0.33f).coerceIn(0f, 1f)
                         }
                         val flipAngle = (1f - cardFlipT) * 180f
                         val showingBack = flipAngle > 90f
@@ -507,7 +515,7 @@ fun HandView(
                                 modifier = Modifier
                                     .alpha(cardAlpha)
                                     .graphicsLayer {
-                                        rotationZ = fromMiddle * 2.6f * cardFlipT
+                                        rotationZ = fromMiddle * 2.6f * fanSpread
                                         rotationY = 180f - flipAngle
                                         cameraDistance = 12f * densityVal
                                         transformOrigin = TransformOrigin(0.5f, 1f)

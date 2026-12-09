@@ -50,6 +50,8 @@ fun Rank.vietnameseName(): String = when (this) {
     Rank.ACE -> "A"
 }
 
+fun Rank.isTamQuy(): Boolean = this == Rank.ACE || this == Rank.QUEEN || this == Rank.KING
+
 @Serializable
 data class Card(val suit: Suit, val rank: Rank) {
     override fun toString(): String {

@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -171,7 +172,7 @@ fun GameHeader(
                     color = team.primaryColor()
                 )
             }
-            Stat(value = "${gameState.deck.size}", label = "THẺ MẪU")
+            DeckStat(deckSize = gameState.deck.size)
             Stat(value = "${gameState.turnNumber + 1}", label = "LƯỢT")
             Stat(
                 value = turnSecondsRemaining?.let(::formatElapsed) ?: formatElapsed(elapsedSeconds),
@@ -206,6 +207,38 @@ private val StatValueStyle = TextStyle(
     fontWeight = FontWeight.ExtraBold,
     fontFeatureSettings = "tnum"
 )
+
+@Composable
+private fun DeckStat(deckSize: Int) {
+    Column(horizontalAlignment = Alignment.Start) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            // Miniature stacked Chu Đậu porcelain card-back deck icon
+            Box(
+                modifier = Modifier.size(width = 22.dp, height = 26.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                PorcelainCardBack(
+                    width = 16.dp,
+                    modifier = Modifier.rotate(-8f)
+                )
+                PorcelainCardBack(
+                    width = 16.dp,
+                    modifier = Modifier.rotate(6f)
+                )
+            }
+            Text(
+                text = "$deckSize",
+                style = StatValueStyle,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+        Spacer(modifier = Modifier.height(2.dp))
+        StatLabel("THẺ MẪU")
+    }
+}
 
 @Composable
 private fun StatLabel(text: String) {

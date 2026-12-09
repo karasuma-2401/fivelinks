@@ -445,6 +445,19 @@ class TacticalExpansionTest {
         assertTrue(cornerNeighbor in afterGlaze.glazedPositions)
     }
 
+    @Test
+    fun testTamQuy_awardsKilnFireAnywhereOnBoard() {
+        var state = tacticalGame()
+        val p0 = state.currentPlayer
+        val tamQuyCard = Card(Suit.HEARTS, Rank.KING) // 12 Kiệt
+        val interiorPos = state.board.positionsOf(tamQuyCard).first { pos ->
+            BoardPosition.corners.none { c -> kotlin.math.abs(c.row - pos.row) <= 1 && kotlin.math.abs(c.column - pos.column) <= 1 }
+        }
+        state = state.copy(hands = state.hands + (p0.id to Hand(listOf(tamQuyCard))))
+        val afterTamQuy = GameEngine.applyMove(state, Move.Place(p0.id, tamQuyCard, interiorPos)).getOrThrow()
+        assertEquals(1, afterTamQuy.kilnFireOf(Team.BLUE))
+    }
+
     // ==========================================
     // 5. LegalMoves Integration Tests
     // ==========================================

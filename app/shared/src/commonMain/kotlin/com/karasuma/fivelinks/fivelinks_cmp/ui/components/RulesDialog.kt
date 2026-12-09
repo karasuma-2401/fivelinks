@@ -40,10 +40,12 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiLuc
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TeamBlue
 import fivelinks_cmp.app.shared.generated.resources.Res
+import fivelinks_cmp.app.shared.generated.resources.seal_hoa_luc
 import fivelinks_cmp.app.shared.generated.resources.seal_phoi_men
 import fivelinks_cmp.app.shared.generated.resources.seal_phong_but
 import fivelinks_cmp.app.shared.generated.resources.seal_ran_men
 import fivelinks_cmp.app.shared.generated.resources.seal_trien_son
+import fivelinks_cmp.app.shared.generated.resources.seal_tu_quy
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -124,14 +126,14 @@ fun RulesDialog(
                 )
                 RuleItem(
                     tag = "TỨ QUÝ KHAI LÒ",
-                    sealDrawable = Res.drawable.seal_trien_son,
+                    sealDrawable = Res.drawable.seal_tu_quy,
                     tagColor = TamThaiLuc,
                     title = "4 thẻ đủ 4 mùa Mai · Cúc · Trúc · Tùng",
                     text = "Đặt 1 quân tự do và tự động Tráng Men Khóa (viền vàng bảo hộ, bất tử trước Rạn Men & Hỏa Biến)."
                 )
                 RuleItem(
                     tag = "HỎA BIẾN NHẤT SẮC",
-                    tagIcon = LineIcon.KilnFlame,
+                    sealDrawable = Res.drawable.seal_hoa_luc,
                     tagColor = GoldAccent,
                     title = "5 thẻ cùng một bộ Tứ Quý",
                     text = "Quét sạch mọi quân chưa khóa của đối thủ trên đĩa (mạch Ngũ Liên và quân đã Tráng Men Khóa vẫn được bảo vệ)."
@@ -146,11 +148,11 @@ fun RulesDialog(
                 subtitle = "KỸ NGHỆ LÒ GỐM (0/3)"
             ) {
                 RuleItem(
-                    text = "Tích +1 Hỏa Lực (tối đa 3/3) mỗi khi bạn đặt quân cạnh 4 góc Hoa Cúc, chặn mạch từ 2 quân đối thủ trở lên, hoặc dùng Rạn Men gỡ quân đối thủ."
+                    text = "Tích +1 Hỏa Lực (tối đa 3/3) khi đánh thẻ Tam Quý (1 Độc Bản · 11 Trân · 12 Kiệt), đặt quân cạnh 4 góc Hoa Cúc, chặn mạch từ 2 quân đối thủ, hoặc dùng Rạn Men gỡ quân."
                 )
                 RuleItem(
                     tag = "KỸ NGHỆ 3/3",
-                    tagIcon = LineIcon.KilnFlame,
+                    sealDrawable = Res.drawable.seal_hoa_luc,
                     tagColor = GoldAccent,
                     title = "Tiêu 3 Hỏa Lực thay cho đánh thẻ",
                     text = "Chạm biểu tượng Lò 3/3 cạnh tên bạn để chọn 1 trong 3: Điểm Men tự do · Rạn Men gỡ quân · Tráng Men Khóa vĩnh viễn 1 quân của mình."

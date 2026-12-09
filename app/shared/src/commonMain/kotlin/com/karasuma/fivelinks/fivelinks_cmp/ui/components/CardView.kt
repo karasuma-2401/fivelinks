@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Card
+import com.karasuma.fivelinks.fivelinks_cmp.domain.Rank
 import com.karasuma.fivelinks.fivelinks_cmp.domain.isJack
 import com.karasuma.fivelinks.fivelinks_cmp.domain.isTwoEyedJack
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauSerifFamily
@@ -55,6 +56,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltWash
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.HoaBienEmber
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenRanTeaInk
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauBase
@@ -68,6 +70,9 @@ import fivelinks_cmp.app.shared.generated.resources.art_card_back
 import fivelinks_cmp.app.shared.generated.resources.art_phong_but
 import fivelinks_cmp.app.shared.generated.resources.art_ran_men
 import org.jetbrains.compose.resources.painterResource
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 val HandCardWidth = 68.dp
 
@@ -123,7 +128,12 @@ fun PlayingCardFace(
     val royalLabelSize = with(density) { (width * 0.125f).toSp() }
     val shape = RoundedCornerShape(width * 0.12f)
     val isRoyal = card.rank.isRoyalChuDau()
-    val rimColor = if (isRoyal) VanhNauSoCoLa.copy(alpha = 0.72f) else FiveLinksTheme.colors.cardEdge
+    val rimColor = when (card.rank) {
+        Rank.ACE -> TamThaiSon.copy(alpha = 0.85f)
+        Rank.KING -> VanhNauSoCoLa.copy(alpha = 0.85f)
+        Rank.QUEEN -> card.suit.color().copy(alpha = 0.72f)
+        else -> FiveLinksTheme.colors.cardEdge
+    }
 
     Box(
         modifier = modifier
@@ -131,43 +141,137 @@ fun PlayingCardFace(
             .clip(shape)
             .background(
                 Brush.linearGradient(
-                    colors = if (isRoyal) {
-                        listOf(PureWhite, MenTroTrauLight, Color(0xFFE7E2D4))
-                    } else {
-                        listOf(PureWhite, MenTroTrauLight, MenTroTrauBase)
+                    colors = when (card.rank) {
+                        Rank.ACE -> listOf(Color(0xFFFFFDF7), Color(0xFFF6EFE0), Color(0xFFECE0C8))
+                        Rank.KING -> listOf(Color(0xFFFFFCF5), Color(0xFFF3ECDD), Color(0xFFE7DEC9))
+                        Rank.QUEEN -> listOf(PureWhite, Color(0xFFF2F5F7), Color(0xFFE3EAF0))
+                        else -> listOf(PureWhite, MenTroTrauLight, MenTroTrauBase)
                     }
                 )
             )
-            .border(if (isRoyal) 1.25.dp else 1.dp, rimColor, shape)
+            .border(if (isRoyal) 1.35.dp else 1.dp, rimColor, shape)
     ) {
-        // Tea-rubbed Men Rạn crackle + Chỉ Lam Đôi double concentric cartouche & corner filigree for Tam Quý (1 · 11 · 12)
+        // Tea-rubbed Men Rạn crackle + distinct Chu Đậu collector medallion architecture for Tam Quý (1 · 11 · 12)
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawMenRanCrackle(alpha = if (isRoyal) 0.17f else 0.13f)
+            drawMenRanCrackle(alpha = if (isRoyal) 0.18f else 0.13f)
             val suitInk = card.suit.color()
             val inset = 2.6.dp.toPx()
             drawRoundRect(
-                color = suitInk.copy(alpha = if (isRoyal) 0.44f else 0.18f),
+                color = (if (card.rank == Rank.ACE) TamThaiSon else suitInk).copy(alpha = if (isRoyal) 0.52f else 0.18f),
                 topLeft = Offset(inset, inset),
                 size = Size(size.width - inset * 2f, size.height - inset * 2f),
                 cornerRadius = CornerRadius((width * 0.08f).toPx()),
-                style = Stroke(width = if (isRoyal) 0.95.dp.toPx() else 0.65.dp.toPx())
+                style = Stroke(width = if (isRoyal) 1.0.dp.toPx() else 0.65.dp.toPx())
             )
             if (isRoyal) {
-                val inner = 4.8.dp.toPx()
+                val inner = 4.9.dp.toPx()
                 drawRoundRect(
-                    color = VanhNauSoCoLa.copy(alpha = 0.36f),
+                    color = VanhNauSoCoLa.copy(alpha = 0.44f),
                     topLeft = Offset(inner, inner),
                     size = Size(size.width - inner * 2f, size.height - inner * 2f),
                     cornerRadius = CornerRadius((width * 0.06f).toPx()),
-                    style = Stroke(width = 0.55.dp.toPx())
+                    style = Stroke(width = 0.6.dp.toPx())
                 )
-                // Delicate top-right & bottom-left pearl filigree dots marking collector Tam Quý pieces
-                val pearlR = (width * 0.022f).toPx().coerceAtLeast(1.1f)
-                drawCircle(
-                    color = TamThaiSon.copy(alpha = 0.78f),
-                    radius = pearlR,
-                    center = Offset(size.width - inner - pearlR * 2.2f, inner + pearlR * 2.2f)
-                )
+                val cx = size.width / 2f
+                val cy = size.height * 0.50f
+                val haloR = size.width * 0.34f
+                when (card.rank) {
+                    Rank.QUEEN -> {
+                        // 11 Trân: luminous watered Bổ Ô lotus halo behind the blossom
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(suitInk.copy(alpha = 0.13f), Color.Transparent),
+                                center = Offset(cx, cy),
+                                radius = haloR * 1.18f
+                            ),
+                            radius = haloR * 1.18f,
+                            center = Offset(cx, cy)
+                        )
+                        drawCircle(
+                            color = suitInk.copy(alpha = 0.34f),
+                            radius = haloR,
+                            center = Offset(cx, cy),
+                            style = Stroke(width = 0.9.dp.toPx())
+                        )
+                        drawCircle(
+                            color = VanhNauSoCoLa.copy(alpha = 0.28f),
+                            radius = haloR * 0.86f,
+                            center = Offset(cx, cy),
+                            style = Stroke(width = 0.55.dp.toPx())
+                        )
+                    }
+                    Rank.KING -> {
+                        // 12 Kiệt: 12-petal Chu Đậu Băng Cánh Sen lotus halo ring around the emblem
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(GoldAccent.copy(alpha = 0.18f), suitInk.copy(alpha = 0.06f), Color.Transparent),
+                                center = Offset(cx, cy),
+                                radius = haloR * 1.25f
+                            ),
+                            radius = haloR * 1.25f,
+                            center = Offset(cx, cy)
+                        )
+                        val petals = 12
+                        for (i in 0 until petals) {
+                            val ang = (i * 2.0 * PI / petals).toFloat()
+                            val px = cx + cos(ang) * haloR
+                            val py = cy + sin(ang) * haloR
+                            drawCircle(
+                                color = suitInk.copy(alpha = 0.24f),
+                                radius = haloR * 0.22f,
+                                center = Offset(px, py),
+                                style = Stroke(width = 0.75.dp.toPx())
+                            )
+                        }
+                        drawCircle(
+                            color = VanhNauSoCoLa.copy(alpha = 0.45f),
+                            radius = haloR * 0.92f,
+                            center = Offset(cx, cy),
+                            style = Stroke(width = 0.85.dp.toPx())
+                        )
+                    }
+                    Rank.ACE -> {
+                        // 1 Độc Bản: faint Chu Đậu vảy cá arc wash + imperial double-ring medallion
+                        val scaleR = size.width * 0.16f
+                        for (row in 1..4) {
+                            val y = size.height * (0.20f + row * 0.15f)
+                            val xOff = if (row % 2 == 0) scaleR * 0.5f else 0f
+                            for (col in 0..3) {
+                                val x = inner + col * scaleR * 1.5f + xOff
+                                if (x < size.width - inner) {
+                                    drawCircle(
+                                        color = suitInk.copy(alpha = 0.07f),
+                                        radius = scaleR,
+                                        center = Offset(x, y),
+                                        style = Stroke(width = 0.6.dp.toPx())
+                                    )
+                                }
+                            }
+                        }
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(TamThaiSon.copy(alpha = 0.14f), GoldAccent.copy(alpha = 0.12f), Color.Transparent),
+                                center = Offset(cx, cy),
+                                radius = haloR * 1.32f
+                            ),
+                            radius = haloR * 1.32f,
+                            center = Offset(cx, cy)
+                        )
+                        drawCircle(
+                            color = TamThaiSon.copy(alpha = 0.48f),
+                            radius = haloR * 1.06f,
+                            center = Offset(cx, cy),
+                            style = Stroke(width = 1.05.dp.toPx())
+                        )
+                        drawCircle(
+                            color = suitInk.copy(alpha = 0.42f),
+                            radius = haloR * 0.92f,
+                            center = Offset(cx, cy),
+                            style = Stroke(width = 0.65.dp.toPx())
+                        )
+                    }
+                    else -> Unit
+                }
             }
         }
 
@@ -180,29 +284,62 @@ fun PlayingCardFace(
                 .padding(start = width * 0.09f, top = width * 0.08f)
         )
 
+        // Top-right kiln-fire Tam Quý seal badge (+1 Hỏa Lực cue!) so 1 · 11 · 12 are unmistakably special
+        if (isRoyal && width >= 48.dp) {
+            val sealBg = if (card.rank == Rank.ACE) TamThaiSon else VanhNauSoCoLa
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = width * 0.10f, end = width * 0.10f)
+                    .size(width * 0.22f)
+                    .clip(RoundedCornerShape(width * 0.055f))
+                    .background(sealBg.copy(alpha = 0.14f))
+                    .border(0.75.dp, sealBg.copy(alpha = 0.72f), RoundedCornerShape(width * 0.055f)),
+                contentAlignment = Alignment.Center
+            ) {
+                LineIconView(
+                    icon = LineIcon.KilnFlame,
+                    color = if (card.rank == Rank.ACE) TamThaiSon else GoldAccent,
+                    modifier = Modifier.size(width * 0.145f)
+                )
+            }
+        }
+
         SuitVector(
             suit = card.suit,
             modifier = Modifier
                 .align(Alignment.Center)
-                .size(width * 0.56f),
+                .size(if (card.rank == Rank.ACE) width * 0.60f else width * 0.56f),
             color = card.suit.color()
         )
 
         if (isRoyal && width >= 52.dp) {
-            Text(
-                text = card.rank.porcelainName(),
-                fontFamily = ChuDauSerifFamily,
-                fontSize = royalLabelSize,
-                lineHeight = royalLabelSize * 1.05f,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.3.sp,
-                color = card.suit.color().copy(alpha = 0.80f),
-                maxLines = 1,
-                softWrap = false,
+            val plaqueBg = when (card.rank) {
+                Rank.ACE -> TamThaiSon
+                Rank.KING -> VanhNauSoCoLa
+                else -> card.suit.color()
+            }
+            Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = width * 0.10f, bottom = width * 0.085f)
-            )
+                    .padding(start = width * 0.09f, bottom = width * 0.085f)
+                    .clip(RoundedCornerShape(width * 0.06f))
+                    .background(plaqueBg.copy(alpha = 0.13f))
+                    .border(0.65.dp, plaqueBg.copy(alpha = 0.55f), RoundedCornerShape(width * 0.06f))
+                    .padding(horizontal = width * 0.065f, vertical = width * 0.022f)
+            ) {
+                Text(
+                    text = card.rank.porcelainName(),
+                    fontFamily = ChuDauSerifFamily,
+                    fontSize = royalLabelSize * 0.92f,
+                    lineHeight = royalLabelSize,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.25.sp,
+                    color = plaqueBg,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
         }
 
         CardIndex(
