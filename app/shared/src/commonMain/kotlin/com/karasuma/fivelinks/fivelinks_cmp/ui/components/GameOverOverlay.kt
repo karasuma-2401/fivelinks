@@ -61,6 +61,8 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.primaryColor
 import fivelinks_cmp.app.shared.generated.resources.Res
+import fivelinks_cmp.app.shared.generated.resources.art_defeat_plate
+import fivelinks_cmp.app.shared.generated.resources.art_victory_plate
 import fivelinks_cmp.app.shared.generated.resources.chudau_hero_plate
 import org.jetbrains.compose.resources.painterResource
 import kotlin.math.PI
@@ -129,12 +131,34 @@ fun GameOverOverlay(
                 },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Image(
-                painter = painterResource(Res.drawable.chudau_hero_plate),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(104.dp)
-            )
+            val plateDrawable = when {
+                winner == null -> Res.drawable.chudau_hero_plate
+                playerLost -> Res.drawable.art_defeat_plate
+                else -> Res.drawable.art_victory_plate
+            }
+            val stampOwner = winners.firstOrNull()?.name
+                ?: gameState.players.firstOrNull { !it.isAi }?.name
+                ?: "Họa Men"
+            Box(
+                modifier = Modifier.size(124.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(plateDrawable),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(116.dp)
+                )
+                if (!playerLost && winner != null) {
+                    ArtisanSealStamp(
+                        playerName = stampOwner,
+                        size = 32.dp,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 2.dp, bottom = 2.dp)
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "KẾT THÚC VÁN GỐM",
@@ -301,22 +325,27 @@ private fun OrbitingCards(intro: () -> Float) {
         val dropDistance = with(density) { maxHeight.toPx() } * 0.7f
 
         OrbitCards.forEachIndexed { index, (card, tilt) ->
-            PlayingCardFace(
-                card = card,
-                width = cardWidth,
-                showJackRole = false,
-                modifier = Modifier.graphicsLayer {
-                    val point = loop.pointAt((index.toFloat() / OrbitCards.size + orbit.value) * loop.length)
-                    val local = ((intro() - index * 0.035f) / 0.55f).coerceIn(0f, 1f)
-                    val eased = FastOutSlowInEasing.transform(local)
-                    translationX = point.x - halfWidth
-                    translationY = point.y - halfHeight - (1f - eased) * dropDistance
-                    rotationZ = point.angle + tilt + (1f - eased) * 70f
-                    alpha = eased
-                    shadowElevation = 8.dp.toPx()
-                    shape = RoundedCornerShape(cardWidth * 0.14f)
-                }
-            )
+            val cardModifier = Modifier.graphicsLayer {
+                val point = loop.pointAt((index.toFloat() / OrbitCards.size + orbit.value) * loop.length)
+                val local = ((intro() - index * 0.035f) / 0.55f).coerceIn(0f, 1f)
+                val eased = FastOutSlowInEasing.transform(local)
+                translationX = point.x - halfWidth
+                translationY = point.y - halfHeight - (1f - eased) * dropDistance
+                rotationZ = point.angle + tilt + (1f - eased) * 70f
+                alpha = eased
+                shadowElevation = 8.dp.toPx()
+                shape = RoundedCornerShape(cardWidth * 0.14f)
+            }
+            if (index % 3 == 1) {
+                PorcelainCardBack(width = cardWidth, modifier = cardModifier)
+            } else {
+                PlayingCardFace(
+                    card = card,
+                    width = cardWidth,
+                    showJackRole = false,
+                    modifier = cardModifier
+                )
+            }
         }
     }
 }

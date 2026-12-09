@@ -61,6 +61,7 @@ fun ChipView(
     val shouldAnimate = animateIn && !reduceMotion
     val drop = remember { Animatable(if (shouldAnimate) 0f else 1f) }
     val inkBloom = remember { Animatable(if (shouldAnimate) 0f else 1f) }
+    val glazeSweep = remember { Animatable(if (isGlazed && !reduceMotion) 0f else 1f) }
 
     LaunchedEffect(Unit) {
         if (shouldAnimate) {
@@ -70,6 +71,15 @@ fun ChipView(
             launch {
                 inkBloom.animateTo(1f, tween(durationMillis = 360, easing = FastOutSlowInEasing))
             }
+        }
+    }
+
+    LaunchedEffect(isGlazed, reduceMotion) {
+        if (isGlazed && !reduceMotion) {
+            glazeSweep.snapTo(0f)
+            glazeSweep.animateTo(1f, tween(durationMillis = 720, easing = FastOutSlowInEasing))
+        } else {
+            glazeSweep.snapTo(1f)
         }
     }
 
@@ -114,18 +124,43 @@ fun ChipView(
             lockedShimmer = if (isLockedSequence) shimmer else -1f
         )
 
-        // Tráng Men Khóa: lustrous kiln-gold protective ring + 4 cardinal ceramic diamonds
+        // Tráng Men Khóa: lustrous kiln-gold protective ring + 4 cardinal ceramic diamonds + fired-glaze diagonal sweep
         if (isGlazed) {
             val glazeGold = Color(0xFFE7B657)
             val ringR = radius * 0.98f
+            val sweepT = glazeSweep.value
+            if (sweepT < 1f) {
+                val clipCircle = Path().apply {
+                    addOval(Rect(center - Offset(radius, radius), Size(radius * 2f, radius * 2f)))
+                }
+                clipPath(clipCircle) {
+                    val bandShift = (sweepT * 2.6f - 1.3f) * radius
+                    val bandAlpha = sin(sweepT * PI.toFloat()).coerceIn(0f, 1f) * 0.78f
+                    drawLine(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = bandAlpha),
+                                glazeGold.copy(alpha = bandAlpha * 0.72f),
+                                Color.Transparent
+                            ),
+                            start = center + Offset(bandShift - radius * 0.55f, -radius),
+                            end = center + Offset(bandShift + radius * 0.55f, radius)
+                        ),
+                        start = center + Offset(bandShift - radius * 0.45f, -radius * 1.1f),
+                        end = center + Offset(bandShift + radius * 0.45f, radius * 1.1f),
+                        strokeWidth = radius * 0.48f
+                    )
+                }
+            }
             drawCircle(
-                color = glazeGold.copy(alpha = 0.88f),
+                color = glazeGold.copy(alpha = 0.80f + 0.16f * shimmer),
                 radius = ringR,
                 center = center,
                 style = Stroke(width = (radius * 0.14f).coerceAtLeast(1.4f))
             )
             drawCircle(
-                color = MenTroTrauLight.copy(alpha = 0.65f),
+                color = MenTroTrauLight.copy(alpha = 0.62f + 0.14f * shimmer),
                 radius = ringR * 0.87f,
                 center = center,
                 style = Stroke(width = (radius * 0.055f).coerceAtLeast(0.8f))
@@ -139,7 +174,7 @@ fun ChipView(
             )
             offsets.forEach { d ->
                 drawCircle(color = glazeGold, radius = studR, center = center + d)
-                drawCircle(color = Color.White.copy(alpha = 0.8f), radius = studR * 0.45f, center = center + d)
+                drawCircle(color = Color.White.copy(alpha = 0.85f), radius = studR * 0.45f, center = center + d)
             }
         }
     }

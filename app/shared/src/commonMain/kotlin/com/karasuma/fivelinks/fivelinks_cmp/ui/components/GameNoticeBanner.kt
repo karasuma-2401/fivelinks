@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Card
@@ -87,35 +88,36 @@ private fun NoticePill(notice: GameNotice) {
     val isNight = FiveLinksTheme.colors.isNight
     Row(
         modifier = Modifier
-            .padding(horizontal = 20.dp)
-            .shadow(if (isNight) 4.dp else 10.dp, CircleShape)
+            .padding(horizontal = 14.dp)
+            .shadow(if (isNight) 4.dp else 8.dp, CircleShape)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, notice.accent.copy(alpha = if (isNight) 0.55f else 0.35f), CircleShape)
-            .padding(start = 6.dp, end = if (notice.card != null) 6.dp else 16.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 5.dp, end = if (notice.card != null) 6.dp else 13.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(28.dp)
+                .size(22.dp)
                 .clip(CircleShape)
                 .background(notice.accent),
             contentAlignment = Alignment.Center
         ) {
-            LineIconView(icon = notice.icon, color = PureWhite, modifier = Modifier.size(15.dp))
+            LineIconView(icon = notice.icon, color = PureWhite, modifier = Modifier.size(13.dp))
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = notice.text,
-            fontSize = 12.5.sp,
-            lineHeight = 16.sp,
+            fontSize = 11.5.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false)
         )
         if (notice.card != null) {
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             MiniCard(card = notice.card)
         }
     }

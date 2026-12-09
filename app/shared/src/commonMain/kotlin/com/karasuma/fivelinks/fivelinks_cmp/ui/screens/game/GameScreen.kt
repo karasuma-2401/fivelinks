@@ -387,14 +387,16 @@ fun GameScreen(
                         )
                         GameNoticeBanner(
                             notice = notice,
-                            modifier = Modifier.align(Alignment.TopCenter)
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .offset(y = (-12).dp)
                         )
                         AiThinkingOverlay(
                             visible = uiState.isAiThinking && notice == null,
                             teamColor = currentPlayer.team.primaryColor(),
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
-                                .padding(top = 10.dp)
+                                .offset(y = (-8).dp)
                         )
                         if (uiState.opponentDisconnected) {
                             val opponentName = gameState.players.firstOrNull { it.id != localPlayer?.id }?.name ?: "Đối thủ"

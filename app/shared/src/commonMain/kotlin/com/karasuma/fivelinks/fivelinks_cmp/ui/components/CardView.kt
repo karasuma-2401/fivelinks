@@ -64,11 +64,35 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.PureWhite
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.VanhNauSoCoLa
 import fivelinks_cmp.app.shared.generated.resources.Res
+import fivelinks_cmp.app.shared.generated.resources.art_card_back
 import fivelinks_cmp.app.shared.generated.resources.art_phong_but
 import fivelinks_cmp.app.shared.generated.resources.art_ran_men
 import org.jetbrains.compose.resources.painterResource
 
 val HandCardWidth = 68.dp
+
+/** Authentic 15th-century Chu Đậu ceramic card back (*vảy cá* + lotus medallion on *men tro trấu*). */
+@Composable
+fun PorcelainCardBack(
+    width: Dp,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(width * 0.12f)
+    Box(
+        modifier = modifier
+            .size(width, width * 1.48f)
+            .clip(shape)
+            .background(MenTroTrauLight)
+            .border(1.1.dp, VanhNauSoCoLa.copy(alpha = 0.72f), shape)
+    ) {
+        Image(
+            painter = painterResource(Res.drawable.art_card_back),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+}
 
 /**
  * Authentic 15th-century Vietnamese Chu Đậu porcelain tile-card face:
@@ -98,8 +122,8 @@ fun PlayingCardFace(
     val cornerRankSize = with(density) { (width * 0.16f).toSp() }
     val royalLabelSize = with(density) { (width * 0.125f).toSp() }
     val shape = RoundedCornerShape(width * 0.12f)
-    val rimColor = FiveLinksTheme.colors.cardEdge
     val isRoyal = card.rank.isRoyalChuDau()
+    val rimColor = if (isRoyal) VanhNauSoCoLa.copy(alpha = 0.72f) else FiveLinksTheme.colors.cardEdge
 
     Box(
         modifier = modifier
@@ -107,22 +131,44 @@ fun PlayingCardFace(
             .clip(shape)
             .background(
                 Brush.linearGradient(
-                    colors = listOf(PureWhite, MenTroTrauLight, MenTroTrauBase)
+                    colors = if (isRoyal) {
+                        listOf(PureWhite, MenTroTrauLight, Color(0xFFE7E2D4))
+                    } else {
+                        listOf(PureWhite, MenTroTrauLight, MenTroTrauBase)
+                    }
                 )
             )
-            .border(1.dp, rimColor, shape)
+            .border(if (isRoyal) 1.25.dp else 1.dp, rimColor, shape)
     ) {
-        // Tea-rubbed Men Rạn crackle + subtle inner ceramic hairline (double rim for Royal Phượng/Long/Ấn)
+        // Tea-rubbed Men Rạn crackle + Chỉ Lam Đôi double concentric cartouche & corner filigree for Tam Quý (1 · 11 · 12)
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawMenRanCrackle(alpha = if (isRoyal) 0.16f else 0.13f)
-            val inset = 2.8.dp.toPx()
+            drawMenRanCrackle(alpha = if (isRoyal) 0.17f else 0.13f)
+            val suitInk = card.suit.color()
+            val inset = 2.6.dp.toPx()
             drawRoundRect(
-                color = card.suit.color().copy(alpha = if (isRoyal) 0.34f else 0.18f),
+                color = suitInk.copy(alpha = if (isRoyal) 0.44f else 0.18f),
                 topLeft = Offset(inset, inset),
                 size = Size(size.width - inset * 2f, size.height - inset * 2f),
                 cornerRadius = CornerRadius((width * 0.08f).toPx()),
-                style = Stroke(width = if (isRoyal) 0.85.dp.toPx() else 0.65.dp.toPx())
+                style = Stroke(width = if (isRoyal) 0.95.dp.toPx() else 0.65.dp.toPx())
             )
+            if (isRoyal) {
+                val inner = 4.8.dp.toPx()
+                drawRoundRect(
+                    color = VanhNauSoCoLa.copy(alpha = 0.36f),
+                    topLeft = Offset(inner, inner),
+                    size = Size(size.width - inner * 2f, size.height - inner * 2f),
+                    cornerRadius = CornerRadius((width * 0.06f).toPx()),
+                    style = Stroke(width = 0.55.dp.toPx())
+                )
+                // Delicate top-right & bottom-left pearl filigree dots marking collector Tam Quý pieces
+                val pearlR = (width * 0.022f).toPx().coerceAtLeast(1.1f)
+                drawCircle(
+                    color = TamThaiSon.copy(alpha = 0.78f),
+                    radius = pearlR,
+                    center = Offset(size.width - inner - pearlR * 2.2f, inner + pearlR * 2.2f)
+                )
+            }
         }
 
         CardIndex(

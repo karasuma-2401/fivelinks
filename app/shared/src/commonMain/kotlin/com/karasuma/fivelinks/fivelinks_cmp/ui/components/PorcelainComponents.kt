@@ -217,20 +217,21 @@ fun ChuDauScreenFrame(
             }
     ) {
         // Hand-painted Chu Đậu lotus & auspicious cloud corner brushwork (mirrored softly in 4 corners)
-        if (showRimFrame) {
+        run {
             val filigreePainter = painterResource(Res.drawable.bg_corner_filigree)
             val filigreeTint = when (glaze) {
                 GlazeTheme.MEN_NGOC -> ColorFilter.tint(CeladonMid)
                 GlazeTheme.TRA_DEM -> ColorFilter.tint(CobaltMist)
                 GlazeTheme.HOA_LAM -> null
             }
-            val filigreeAlpha = when (glaze) {
+            val baseAlpha = when (glaze) {
                 GlazeTheme.TRA_DEM -> 0.14f
                 GlazeTheme.MEN_NGOC -> 0.15f
                 GlazeTheme.HOA_LAM -> 0.18f
             }
-            val cornerSize = 116.dp
-            val cornerPad = 14.dp
+            val filigreeAlpha = if (showRimFrame) baseAlpha else baseAlpha * 0.45f
+            val cornerSize = if (showRimFrame) 116.dp else 94.dp
+            val cornerPad = if (showRimFrame) 14.dp else 8.dp
             // Top-Left
             Image(
                 painter = filigreePainter,
@@ -1042,5 +1043,56 @@ fun ChuDauDialogFrame(
                 }
             }
         }
+    }
+}
+
+/**
+ * Hiệu Đề Nghệ Nhân — Authentic carved vermilion square potter's chop stamped onto
+ * finished Chu Đậu ceramic masterpieces (Victory screen & Hồ Sơ Nghệ Nhân).
+ */
+@Composable
+fun ArtisanSealStamp(
+    playerName: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 36.dp,
+) {
+    val monogram = remember(playerName) {
+        val parts = playerName.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        when {
+            parts.size >= 2 -> "${parts.first().first().uppercaseChar()}${parts.last().first().uppercaseChar()}"
+            parts.size == 1 && parts.first().length >= 2 -> parts.first().take(2).uppercase()
+            parts.size == 1 -> parts.first().uppercase()
+            else -> "HM"
+        }
+    }
+    val shape = RoundedCornerShape(size * 0.16f)
+    Box(
+        modifier = modifier
+            .size(size)
+            .graphicsLayer { rotationZ = -6f }
+            .clip(shape)
+            .background(TamThaiSon.copy(alpha = 0.11f))
+            .border(1.4.dp, TamThaiSon.copy(alpha = 0.86f), shape),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val inset = 2.6.dp.toPx()
+            drawRoundRect(
+                color = TamThaiSon.copy(alpha = 0.56f),
+                topLeft = Offset(inset, inset),
+                size = Size(this.size.width - inset * 2f, this.size.height - inset * 2f),
+                cornerRadius = CornerRadius(inset, inset),
+                style = Stroke(width = 0.75.dp.toPx())
+            )
+        }
+        Text(
+            text = monogram,
+            fontFamily = ChuDauSerifFamily,
+            fontSize = (size.value * 0.36f).sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 0.6.sp,
+            color = TamThaiSon,
+            maxLines = 1,
+        )
     }
 }

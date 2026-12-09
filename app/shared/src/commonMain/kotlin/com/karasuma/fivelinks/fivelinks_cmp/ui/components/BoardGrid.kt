@@ -71,10 +71,12 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.VanhNauSoCoLa
 import fivelinks_cmp.app.shared.generated.resources.Res
 import fivelinks_cmp.app.shared.generated.resources.art_bua_gom
 import fivelinks_cmp.app.shared.generated.resources.art_but_long
+import fivelinks_cmp.app.shared.generated.resources.seal_hoa_luc
 import fivelinks_cmp.app.shared.generated.resources.seal_phoi_men
 import fivelinks_cmp.app.shared.generated.resources.seal_phong_but
 import fivelinks_cmp.app.shared.generated.resources.seal_ran_men
 import fivelinks_cmp.app.shared.generated.resources.seal_trien_son
+import fivelinks_cmp.app.shared.generated.resources.seal_tu_quy
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -227,12 +229,14 @@ fun BoardGrid(
             }
         }
 
-        // 4 Distinct Hand-Carved Ceramic Kiln Seals for signature moments
+        // 6 Distinct Hand-Carved Ceramic Kiln Seals for signature Họa Men 2.0 moments
         val ceremonySeal = when {
             completedNewSeq -> CeremonySealKind.KET_MACH
-            move is Move.CraftPlace || move is Move.CraftRemove || move is Move.CraftTuQuy -> CeremonySealKind.PHOI_MEN
-            move is Move.Remove || move is Move.KilnRemove -> CeremonySealKind.RAN_MEN
-            (move is Move.Place && move.card.isTwoEyedJack()) || move is Move.KilnPlace || move is Move.KilnGlaze -> CeremonySealKind.PHONG_BUT
+            move is Move.CraftTuQuy -> CeremonySealKind.TU_QUY
+            move is Move.KilnPlace || move is Move.KilnRemove || move is Move.KilnGlaze || move is Move.DivineWipe -> CeremonySealKind.HOA_LUC
+            move is Move.CraftPlace || move is Move.CraftRemove -> CeremonySealKind.PHOI_MEN
+            move is Move.Remove -> CeremonySealKind.RAN_MEN
+            move is Move.Place && move.card.isTwoEyedJack() -> CeremonySealKind.PHONG_BUT
             else -> null
         }
         val hasMalletStrike = move is Move.Remove || move is Move.CraftRemove || move is Move.KilnRemove
@@ -980,13 +984,17 @@ private enum class CeremonySealKind(
     KET_MACH("Kết Mạch Ngũ Liên", TamThaiSon, -4.5f),
     PHONG_BUT("Phóng Bút", CobaltMid, 4.0f),
     RAN_MEN("Rạn Men", TamThaiSon, -6.5f),
-    PHOI_MEN("Phối Men", TamThaiLuc, 3.5f);
+    PHOI_MEN("Phối Men", TamThaiLuc, 3.5f),
+    TU_QUY("Tứ Quý Khai Lò", TamThaiLuc, -3.5f),
+    HOA_LUC("Hỏa Lực Lò Nung", TamThaiSon, 4.5f);
 
     fun drawable(): DrawableResource = when (this) {
         KET_MACH -> Res.drawable.seal_trien_son
         PHONG_BUT -> Res.drawable.seal_phong_but
         RAN_MEN -> Res.drawable.seal_ran_men
         PHOI_MEN -> Res.drawable.seal_phoi_men
+        TU_QUY -> Res.drawable.seal_tu_quy
+        HOA_LUC -> Res.drawable.seal_hoa_luc
     }
 }
 

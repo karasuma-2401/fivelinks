@@ -15,7 +15,10 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import fivelinks_cmp.app.shared.generated.resources.Res
+import fivelinks_cmp.app.shared.generated.resources.icon_brush_alert
+import fivelinks_cmp.app.shared.generated.resources.icon_brush_arrow_right
 import fivelinks_cmp.app.shared.generated.resources.icon_brush_bolt
+import fivelinks_cmp.app.shared.generated.resources.icon_brush_chip
 import fivelinks_cmp.app.shared.generated.resources.icon_brush_close
 import fivelinks_cmp.app.shared.generated.resources.icon_brush_crack
 import fivelinks_cmp.app.shared.generated.resources.icon_brush_haptic
@@ -48,6 +51,9 @@ enum class LineIcon {
 }
 
 private fun LineIcon.brushDrawable(): DrawableResource? = when (this) {
+    LineIcon.ArrowRight -> Res.drawable.icon_brush_arrow_right
+    LineIcon.Alert -> Res.drawable.icon_brush_alert
+    LineIcon.Chip -> Res.drawable.icon_brush_chip
     LineIcon.Help -> Res.drawable.icon_brush_help
     LineIcon.Restart -> Res.drawable.icon_brush_restart
     LineIcon.Menu -> Res.drawable.icon_brush_menu
@@ -59,7 +65,6 @@ private fun LineIcon.brushDrawable(): DrawableResource? = when (this) {
     LineIcon.Sparkle, LineIcon.Star -> Res.drawable.icon_brush_sparkle
     LineIcon.Moon -> Res.drawable.icon_brush_moon
     LineIcon.Crosshair -> Res.drawable.icon_brush_crack
-    else -> null
 }
 
 /**

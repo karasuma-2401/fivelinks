@@ -1,7 +1,9 @@
 package com.karasuma.fivelinks.fivelinks_cmp.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -11,6 +13,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -216,6 +219,26 @@ fun HandView(
             repeatMode = RepeatMode.Reverse
         )
     )
+    val kilnEmberPhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1900, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        )
+    )
+
+    // Opening deal fan-flip choreography: cards flip smoothly from Chu Đậu porcelain back to Tứ Quý face on game start
+    val dealFlip = remember(gameState.config.seed, owner.id) {
+        Animatable(if (!reduceMotion && gameState.turnNumber == 0) 0f else 1f)
+    }
+    LaunchedEffect(gameState.config.seed, owner.id, reduceMotion) {
+        if (reduceMotion) {
+            dealFlip.snapTo(1f)
+        } else if (dealFlip.value < 1f) {
+            dealFlip.animateTo(1f, tween(durationMillis = 680, easing = FastOutSlowInEasing))
+        }
+    }
 
     val currentSelectedIndices by rememberUpdatedState(selectedIndices)
     val currentOnCardClick by rememberUpdatedState(onCardClick)
@@ -468,34 +491,62 @@ fun HandView(
                                 }
                             }
                     ) {
-                        HandCardView(
-                            card = card,
-                            isSelected = isSelected,
-                            isDead = isCardDead(card),
-                            isCraftHighlight = isSelected && selectedIndices.size >= 2,
-                            isPartnerHint = !isSelected && index in smartPartnerIndices,
-                            isGuided = isGuided,
-                            enabled = isCardEnabled,
-                            onClick = {
-                                if (vibrationEnabled) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                }
-                                soundController.playCardSelect()
-                                currentOnCardClick(index)
-                            },
-                            modifier = Modifier
-                                .alpha(cardAlpha)
-                                .graphicsLayer {
-                                    if (isDraggingThis) {
-                                        scaleX = 1.12f
-                                        scaleY = 1.12f
-                                        rotationZ = 0f
-                                    } else {
-                                        rotationZ = fromMiddle * 2.6f
+                        val densityVal = LocalDensity.current.density
+                        val cardFlipT = if (dealFlip.value >= 1f) {
+                            1f
+                        } else {
+                            val staggerStart = (index * 0.075f).coerceAtMost(0.45f)
+                            ((dealFlip.value - staggerStart) / 0.55f).coerceIn(0f, 1f)
+                        }
+                        val flipAngle = (1f - cardFlipT) * 180f
+                        val showingBack = flipAngle > 90f
+
+                        if (showingBack) {
+                            PorcelainCardBack(
+                                width = HandCardWidth,
+                                modifier = Modifier
+                                    .alpha(cardAlpha)
+                                    .graphicsLayer {
+                                        rotationZ = fromMiddle * 2.6f * cardFlipT
+                                        rotationY = 180f - flipAngle
+                                        cameraDistance = 12f * densityVal
+                                        transformOrigin = TransformOrigin(0.5f, 1f)
                                     }
-                                    transformOrigin = TransformOrigin(0.5f, 1f)
-                                }
-                        )
+                            )
+                        } else {
+                            HandCardView(
+                                card = card,
+                                isSelected = isSelected,
+                                isDead = isCardDead(card),
+                                isCraftHighlight = isSelected && selectedIndices.size >= 2,
+                                isPartnerHint = !isSelected && index in smartPartnerIndices,
+                                isGuided = isGuided,
+                                enabled = isCardEnabled,
+                                onClick = {
+                                    if (vibrationEnabled) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                    }
+                                    soundController.playCardSelect()
+                                    currentOnCardClick(index)
+                                },
+                                modifier = Modifier
+                                    .alpha(cardAlpha)
+                                    .graphicsLayer {
+                                        if (isDraggingThis) {
+                                            scaleX = 1.12f
+                                            scaleY = 1.12f
+                                            rotationZ = 0f
+                                        } else {
+                                            rotationZ = fromMiddle * 2.6f
+                                            if (flipAngle > 0.1f) {
+                                                rotationY = -flipAngle
+                                                cameraDistance = 12f * densityVal
+                                            }
+                                        }
+                                        transformOrigin = TransformOrigin(0.5f, 1f)
+                                    }
+                            )
+                        }
 
                         if (isGuided) {
                             Column(
@@ -567,45 +618,91 @@ fun HandView(
                 val fire = gameState.kilnFireOf(owner.team)
                 val kilnReady = fire >= GameState.MAX_KILN_FIRE
                 val kilnActive = activeKilnPower != null
-                val fireAccent = if (kilnReady) GoldAccent else TamThaiSon
-                Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                kilnActive -> GoldAccent
-                                kilnReady -> GoldAccent.copy(alpha = 0.20f)
-                                else -> MaterialTheme.colorScheme.surface
+                val fireAccent = if (kilnReady) TamThaiSon else TamThaiSon.copy(alpha = 0.85f)
+                val kilnBreath = if (reduceMotion || !kilnReady) 0.5f else fusionPhase
+
+                Box(contentAlignment = Alignment.Center) {
+                    // Rising warm kiln ember sparks + breathing ember halo when Hỏa Lực reaches 3/3
+                    if (kilnReady && !reduceMotion) {
+                        Canvas(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .graphicsLayer { clip = false }
+                        ) {
+                            val cx = size.width / 2f
+                            val cy = size.height / 2f
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        GoldAccent.copy(alpha = 0.28f + 0.18f * kilnBreath),
+                                        TamThaiSon.copy(alpha = 0.14f * kilnBreath),
+                                        Color.Transparent
+                                    ),
+                                    center = Offset(cx, cy),
+                                    radius = size.width * 0.82f
+                                ),
+                                radius = size.width * 0.82f,
+                                center = Offset(cx, cy)
+                            )
+                            val sparkXFrac = floatArrayOf(0.18f, 0.36f, 0.52f, 0.70f, 0.84f)
+                            val phaseOffsets = floatArrayOf(0.0f, 0.27f, 0.54f, 0.76f, 0.41f)
+                            for (i in sparkXFrac.indices) {
+                                val t = (kilnEmberPhase + phaseOffsets[i]) % 1f
+                                val x = size.width * sparkXFrac[i] + sin((t * 2f * PI).toFloat() + i) * 3.5.dp.toPx()
+                                val y = size.height * 0.65f - t * 26.dp.toPx()
+                                val a = (sin(t * PI.toFloat()) * 0.88f).coerceIn(0f, 1f)
+                                val r = (2.1f - t * 0.9f).dp.toPx().coerceAtLeast(1f)
+                                drawCircle(
+                                    color = if (i % 2 == 0) GoldAccent.copy(alpha = a) else TamThaiSon.copy(alpha = a),
+                                    radius = r,
+                                    center = Offset(x, y)
+                                )
                             }
-                        )
-                        .border(
-                            width = if (kilnReady) 1.3.dp else 0.9.dp,
-                            color = fireAccent.copy(alpha = if (kilnReady) 0.9f else 0.35f),
-                            shape = CircleShape,
-                        )
-                        .then(
-                            if (kilnReady && isInteractive && onSelectKilnPower != null) {
-                                Modifier.clickable {
-                                    onSelectKilnPower(if (kilnActive) null else KilnPower.PLACE)
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    kilnActive -> TamThaiSon
+                                    kilnReady -> GoldAccent.copy(alpha = 0.20f + 0.12f * kilnBreath)
+                                    else -> MaterialTheme.colorScheme.surface
                                 }
-                            } else Modifier
+                            )
+                            .border(
+                                width = if (kilnReady) 1.4.dp else 0.9.dp,
+                                color = if (kilnReady) {
+                                    GoldAccent.copy(alpha = 0.72f + 0.24f * kilnBreath)
+                                } else {
+                                    fireAccent.copy(alpha = 0.35f)
+                                },
+                                shape = CircleShape,
+                            )
+                            .then(
+                                if (kilnReady && isInteractive && onSelectKilnPower != null) {
+                                    Modifier.clickable {
+                                        onSelectKilnPower(if (kilnActive) null else KilnPower.PLACE)
+                                    }
+                                } else Modifier
+                            )
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        LineIconView(
+                            icon = LineIcon.KilnFlame,
+                            color = if (kilnActive) MenTroTrauLight else fireAccent,
+                            modifier = Modifier.size(13.dp),
                         )
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    LineIconView(
-                        icon = LineIcon.KilnFlame,
-                        color = if (kilnActive) MenTroTrauLight else fireAccent,
-                        modifier = Modifier.size(13.dp),
-                    )
-                    Text(
-                        text = if (kilnReady) "Lò $fire/3" else "$fire/3",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (kilnActive) MenTroTrauLight else if (kilnReady) GoldAccent else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
+                        Text(
+                            text = if (kilnReady) "Lò $fire/3" else "$fire/3",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (kilnActive) MenTroTrauLight else if (kilnReady) TamThaiSon else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
             if (craftableIndices.isNotEmpty() && selectedIndices.isEmpty() && activeKilnPower == null) {

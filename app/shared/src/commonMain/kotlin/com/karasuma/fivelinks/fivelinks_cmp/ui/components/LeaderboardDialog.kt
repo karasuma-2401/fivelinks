@@ -520,6 +520,11 @@ private fun PlayerProfileTab(
                     contentDescription = entry.tier.ceramicDisplayName(),
                     modifier = Modifier.fillMaxSize()
                 )
+                ArtisanSealStamp(
+                    playerName = entry.playerName,
+                    size = 26.dp,
+                    modifier = Modifier.align(Alignment.BottomEnd)
+                )
             }
 
             Spacer(Modifier.height(4.dp))
@@ -619,6 +624,11 @@ private fun PlayerProfileTab(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    Spacer(Modifier.width(8.dp))
+                    ArtisanSealStamp(
+                        playerName = onlineProfile.playerName,
+                        size = 34.dp
+                    )
                 }
             }
         }
