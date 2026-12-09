@@ -66,6 +66,7 @@ internal class GameRoom(val code: String, val settings: RoomSettings) {
     /** Who moved first in the current game; a rematch hands the first move to the other player. */
     var firstPlayerId: PlayerId? = null
     var result: GameResult? = null
+    val snipesByPlayer = mutableMapOf<PlayerId, Int>()
     var turnEndsAt: ComparableTimeMark? = null
     var turnJob: Job? = null
     var expiryJob: Job? = null

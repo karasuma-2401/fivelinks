@@ -28,7 +28,17 @@ import kotlinx.serialization.Serializable
 fun main() {
     val config = OnlineConfig.fromEnvironment()
     embeddedServer(Netty, port = config.port, host = config.host) {
-        module(config = config, gameServer = GameServer(this, config, allianceJournal = PostgresAllianceJournal.fromEnvironment()))
+        val database = LeaderboardDatabase()
+        module(
+            config = config,
+            gameServer = GameServer(
+                this,
+                config,
+                allianceJournal = PostgresAllianceJournal.fromEnvironment(),
+                leaderboard = database,
+            ),
+            database = database,
+        )
     }.start(wait = true)
 }
 
@@ -40,7 +50,17 @@ data class HealthCheckPayload(val status: String)
 
 fun Application.module() {
     val config = OnlineConfig.fromEnvironment()
-    module(config = config, gameServer = GameServer(this, config, allianceJournal = PostgresAllianceJournal.fromEnvironment()))
+    val database = LeaderboardDatabase()
+    module(
+        config = config,
+        gameServer = GameServer(
+            this,
+            config,
+            allianceJournal = PostgresAllianceJournal.fromEnvironment(),
+            leaderboard = database,
+        ),
+        database = database,
+    )
 }
 
 fun Application.module(

@@ -7,6 +7,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.database.AllianceJournalConflict
 import com.karasuma.fivelinks.fivelinks_cmp.database.AllianceJournalWrite
 import com.karasuma.fivelinks.fivelinks_cmp.database.AllianceWriteCause
 import com.karasuma.fivelinks.fivelinks_cmp.database.JournalCommand
+import com.karasuma.fivelinks.fivelinks_cmp.database.LeaderboardDatabase
 import com.karasuma.fivelinks.fivelinks_cmp.database.PostgresAllianceJournal
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceEngine
 import com.karasuma.fivelinks.fivelinks_cmp.domain.AllianceEndReason
@@ -38,6 +39,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.protocol.publicView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -74,6 +76,7 @@ class GameServer(
     private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     private val random: Random = SecureRandom().asKotlinRandom(),
     private val allianceJournal: AllianceJournal? = null,
+    private val leaderboard: LeaderboardDatabase? = null,
 ) {
     internal val allianceHistory: PostgresAllianceJournal? get() = allianceJournal as? PostgresAllianceJournal
     private val log = LoggerFactory.getLogger(GameServer::class.java)
@@ -185,7 +188,9 @@ class GameServer(
 
     /** JDBC lookups run outside the registry lock. The final attach checks capacity and the token again. */
     private suspend fun prepareGuest(connection: ClientConnection, hello: ClientMessage.Hello): PlayerSession? {
-        val directory = allianceJournal as? AllianceGuestDirectory ?: return null
+        val allianceDirectory = allianceJournal as? AllianceGuestDirectory
+        val profileDirectory = leaderboard?.takeIf { it.isPersistent }
+        if (allianceDirectory == null && profileDirectory == null) return null
         val token = hello.sessionToken
         val shouldLookup = mutex.withLock {
             ProtocolVersion.majorCompatible(hello.protocolVersion) && !isShuttingDown && connection.session == null &&
@@ -193,11 +198,13 @@ class GameServer(
         }
         if (!shouldLookup) return null
         if (token != null) {
-            val stored = directory.findGuest(token) ?: return null
+            val stored = allianceDirectory?.findGuest(token) ?: profileDirectory?.findGuest(token) ?: return null
             return PlayerSession(stored.id, token, stored.name, timeSource.markNow())
         }
         val session = makeSession(cleanName(hello.playerName))
-        directory.registerGuest(AllianceGuest(session.playerId, session.name), session.token)
+        val guest = AllianceGuest(session.playerId, session.name)
+        allianceDirectory?.registerGuest(guest, session.token)
+        profileDirectory?.registerGuest(guest, session.token)
         return session
     }
 
@@ -469,6 +476,13 @@ class GameServer(
         }
         val next = GameEngine.applyMove(state, message.move).getOrElse {
             return request.reject(ErrorCodes.ILLEGAL_MOVE, it.message ?: "Illegal move")
+        }
+        val moverTeam = state.currentPlayer.team
+        val opponentChipsBefore = state.chips.chips.values.count { it != moverTeam }
+        val opponentChipsAfter = next.chips.chips.values.count { it != moverTeam }
+        val removedOpponentChips = (opponentChipsBefore - opponentChipsAfter).coerceAtLeast(0)
+        if (removedOpponentChips > 0) {
+            room.snipesByPlayer[playerId] = (room.snipesByPlayer[playerId] ?: 0) + removedOpponentChips
         }
         metrics.totalMovesSubmitted.incrementAndGet()
         advance(room, next, listOf(GameEvent.MovePlayed(playerId, message.move)))
@@ -868,6 +882,7 @@ class GameServer(
         room.firstPlayerId = first.session.playerId
         room.status = RoomStatus.PLAYING
         room.result = null
+        room.snipesByPlayer.clear()
         room.seats.forEach { it.wantsRematch = false }
         startTurnClock(room)
         broadcastRoomState(room)
@@ -968,8 +983,52 @@ class GameServer(
         room.result = result
         for (seat in room.seats) seat.session.connection?.send(ServerMessage.GameOver(nextId(), result))
         broadcastRoomState(room)
+        recordVerified1v1Result(room, result)
 
         log.info("Room {} game {} over: {} ({})", room.code, room.gameNumber, result.winner ?: "draw", result.reason)
+    }
+
+    private fun recordVerified1v1Result(room: GameRoom, result: GameResult) {
+        val db = leaderboard ?: return
+        if (room.settings.alliance || room.seats.size != 2) return
+        val game = room.game
+        val outcomes = room.seats.map { seat ->
+            val isDraw = result.winner == null
+            val isWin = result.winner == seat.team
+            val ratingDelta = when {
+                isDraw -> VERIFIED_DRAW_DELTA
+                isWin -> VERIFIED_WIN_DELTA
+                else -> VERIFIED_LOSS_DELTA
+            }
+            val sequencesDelta = game?.sequencesOf(seat.team) ?: 0
+            val snipesDelta = room.snipesByPlayer[seat.session.playerId] ?: 0
+            VerifiedSeatOutcome(
+                playerId = seat.session.playerId,
+                playerName = seat.session.name,
+                ratingDelta = ratingDelta,
+                isWin = isWin,
+                sequencesDelta = sequencesDelta,
+                snipesDelta = snipesDelta,
+            )
+        }
+        timers.launch(Dispatchers.IO) {
+            for (outcome in outcomes) {
+                try {
+                    db.recordMatchOutcome(
+                        playerId = outcome.playerId,
+                        playerName = outcome.playerName,
+                        ratingDelta = outcome.ratingDelta,
+                        isWin = outcome.isWin,
+                        sequencesDelta = outcome.sequencesDelta,
+                        snipesDelta = outcome.snipesDelta,
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log.warn("Failed to record verified 1v1 leaderboard outcome ({})", e.javaClass.simpleName)
+                }
+            }
+        }
     }
 
     /** Frees [session] for another room: leaving a finished room is implied, an active one is not. */
@@ -1092,13 +1151,15 @@ class GameServer(
     private fun millisUntil(mark: ComparableTimeMark): Long =
         (mark - timeSource.markNow()).inWholeMilliseconds.coerceAtLeast(0)
 
-    private fun makeSession(name: String): PlayerSession =
-        PlayerSession(
-            playerId = if (allianceJournal is AllianceGuestDirectory) "p_${UUID.randomUUID()}" else "p_" + randomString(8),
-            token = if (allianceJournal is AllianceGuestDirectory) UUID.randomUUID().toString().replace("-", "") else randomString(32),
+    private fun makeSession(name: String): PlayerSession {
+        val persistent = allianceJournal is AllianceGuestDirectory || leaderboard?.isPersistent == true
+        return PlayerSession(
+            playerId = if (persistent) "p_${UUID.randomUUID()}" else "p_" + randomString(8),
+            token = if (persistent) UUID.randomUUID().toString().replace("-", "") else randomString(32),
             name = name,
             lastSeen = timeSource.markNow(),
         )
+    }
 
     private fun validSessionToken(token: String) = token.length == 32 && token.all { it in ID_ALPHABET }
 
@@ -1127,7 +1188,19 @@ class GameServer(
         fun reject(reason: ErrorCodes, text: String) = connection.send(rejected(reason, text, messageId))
     }
 
+    private data class VerifiedSeatOutcome(
+        val playerId: String,
+        val playerName: String,
+        val ratingDelta: Int,
+        val isWin: Boolean,
+        val sequencesDelta: Int,
+        val snipesDelta: Int,
+    )
+
     private companion object {
+        const val VERIFIED_WIN_DELTA = 25
+        const val VERIFIED_LOSS_DELTA = -15
+        const val VERIFIED_DRAW_DELTA = 5
         const val MAX_ALLIANCE_COMMANDS = 512
         const val MAX_NAME_LENGTH = 20
         const val DEFAULT_NAME = "Người chơi"

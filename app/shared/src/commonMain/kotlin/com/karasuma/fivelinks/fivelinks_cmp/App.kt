@@ -103,6 +103,7 @@ fun App(
     var reduceMotion by remember { mutableStateOf(initialPrefs.reduceMotion) }
     val soundController = rememberSoundController(enabled = soundEnabled)
     var hasCompletedOnboarding by remember { mutableStateOf(initialPrefs.hasCompletedOnboarding) }
+    var localAiStats by remember { mutableStateOf(initialPrefs.localAiStats) }
     var savedGame by remember {
         mutableStateOf(offlineStorage.loadSavedGame()?.takeIf { !it.gameState.isGameOver })
     }
@@ -193,12 +194,47 @@ fun App(
 
                             MenuScreen(
                                 onStartGame = { config, players, difficulty ->
+                                    val isVsAi = players.any { it.isAi }
+                                    val humanPlayer = players.firstOrNull { !it.isAi }
+                                    var recordedFinish = false
+                                    var lastTurnTracked = -1
+                                    var prevOpponentChips = 0
+                                    var matchSnipes = 0
                                     val controller = GameViewModel(
                                         initialConfig = config,
                                         initialPlayers = players,
                                         aiDifficulty = difficulty,
                                         onStateChanged = { nextState ->
+                                            if (isVsAi && humanPlayer != null && nextState.turnNumber != lastTurnTracked) {
+                                                val oppChipsNow = nextState.chips.chips.values.count { it != humanPlayer.team }
+                                                if (lastTurnTracked >= 0 && nextState.lastMove?.playerId == humanPlayer.id) {
+                                                    val removed = (prevOpponentChips - oppChipsNow).coerceAtLeast(0)
+                                                    matchSnipes += removed
+                                                }
+                                                prevOpponentChips = oppChipsNow
+                                                lastTurnTracked = nextState.turnNumber
+                                            }
                                             if (nextState.isGameOver) {
+                                                if (isVsAi && humanPlayer != null && !recordedFinish) {
+                                                    recordedFinish = true
+                                                    val isWin = nextState.winner == humanPlayer.team
+                                                    val isDraw = nextState.winner == null
+                                                    val seqCount = nextState.sequencesOf(humanPlayer.team)
+                                                    val currentPrefs = offlineStorage.loadPreferences()
+                                                    val cur = currentPrefs.localAiStats
+                                                    val updated = cur.copy(
+                                                        matchesPlayed = cur.matchesPlayed + 1,
+                                                        wins = cur.wins + if (isWin) 1 else 0,
+                                                        draws = cur.draws + if (isDraw) 1 else 0,
+                                                        sequencesCompleted = cur.sequencesCompleted + seqCount,
+                                                        snipesCount = cur.snipesCount + matchSnipes,
+                                                        easyWins = cur.easyWins + if (isWin && difficulty == Difficulty.EASY) 1 else 0,
+                                                        mediumWins = cur.mediumWins + if (isWin && difficulty == Difficulty.MEDIUM) 1 else 0,
+                                                        hardWins = cur.hardWins + if (isWin && difficulty == Difficulty.HARD) 1 else 0,
+                                                    )
+                                                    offlineStorage.savePreferences(currentPrefs.copy(localAiStats = updated))
+                                                    localAiStats = updated
+                                                }
                                                 offlineStorage.clearSavedGame()
                                                 savedGame = null
                                             } else {
@@ -225,13 +261,50 @@ fun App(
                                 },
                                 onResumeGame = savedGame?.let { saved ->
                                     {
+                                        val isVsAi = saved.gameState.players.any { it.isAi }
+                                        val humanPlayer = saved.gameState.players.firstOrNull { !it.isAi }
+                                        var recordedFinish = false
+                                        var lastTurnTracked = saved.gameState.turnNumber
+                                        var prevOpponentChips = humanPlayer?.let { hp ->
+                                            saved.gameState.chips.chips.values.count { it != hp.team }
+                                        } ?: 0
+                                        var matchSnipes = 0
                                         val controller = GameViewModel(
                                             initialConfig = saved.gameState.config,
                                             initialPlayers = saved.gameState.players,
                                             aiDifficulty = saved.aiDifficulty,
                                             restoredState = saved.gameState,
                                             onStateChanged = { nextState ->
+                                                if (isVsAi && humanPlayer != null && nextState.turnNumber != lastTurnTracked) {
+                                                    val oppChipsNow = nextState.chips.chips.values.count { it != humanPlayer.team }
+                                                    if (nextState.lastMove?.playerId == humanPlayer.id) {
+                                                        val removed = (prevOpponentChips - oppChipsNow).coerceAtLeast(0)
+                                                        matchSnipes += removed
+                                                    }
+                                                    prevOpponentChips = oppChipsNow
+                                                    lastTurnTracked = nextState.turnNumber
+                                                }
                                                 if (nextState.isGameOver) {
+                                                    if (isVsAi && humanPlayer != null && !recordedFinish) {
+                                                        recordedFinish = true
+                                                        val isWin = nextState.winner == humanPlayer.team
+                                                        val isDraw = nextState.winner == null
+                                                        val seqCount = nextState.sequencesOf(humanPlayer.team)
+                                                        val currentPrefs = offlineStorage.loadPreferences()
+                                                        val cur = currentPrefs.localAiStats
+                                                        val updated = cur.copy(
+                                                            matchesPlayed = cur.matchesPlayed + 1,
+                                                            wins = cur.wins + if (isWin) 1 else 0,
+                                                            draws = cur.draws + if (isDraw) 1 else 0,
+                                                            sequencesCompleted = cur.sequencesCompleted + seqCount,
+                                                            snipesCount = cur.snipesCount + matchSnipes,
+                                                            easyWins = cur.easyWins + if (isWin && saved.aiDifficulty == Difficulty.EASY) 1 else 0,
+                                                            mediumWins = cur.mediumWins + if (isWin && saved.aiDifficulty == Difficulty.MEDIUM) 1 else 0,
+                                                            hardWins = cur.hardWins + if (isWin && saved.aiDifficulty == Difficulty.HARD) 1 else 0,
+                                                        )
+                                                        offlineStorage.savePreferences(currentPrefs.copy(localAiStats = updated))
+                                                        localAiStats = updated
+                                                    }
                                                     offlineStorage.clearSavedGame()
                                                     savedGame = null
                                                 } else {
@@ -300,6 +373,12 @@ fun App(
                                     currentScreen = AppScreen.TUTORIAL
                                 },
                                 playerId = onlineProfile.publicPlayerId,
+                                onlineProfile = onlineProfile,
+                                onUpdateOnlineProfile = { updated ->
+                                    onlineProfile = updated
+                                    onlineProfileStore.save(updated)
+                                },
+                                localAiStats = localAiStats,
                                 serverUrl = onlineServerUrl,
                             )
 

@@ -10,6 +10,21 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 @Serializable
+data class LocalAiStats(
+    val matchesPlayed: Int = 0,
+    val wins: Int = 0,
+    val draws: Int = 0,
+    val sequencesCompleted: Int = 0,
+    val snipesCount: Int = 0,
+    val easyWins: Int = 0,
+    val mediumWins: Int = 0,
+    val hardWins: Int = 0,
+) {
+    val winRatePercent: Int
+        get() = if (matchesPlayed > 0) ((wins.toFloat() / matchesPlayed) * 100).toInt() else 0
+}
+
+@Serializable
 data class OfflinePreferences(
     val playerName: String = DEFAULT_PLAYER_NAME,
     val isNightTheme: Boolean? = null,
@@ -26,6 +41,7 @@ data class OfflinePreferences(
     val allianceChallengeAttempts: Map<String, Int> = emptyMap(),
     val revealedAllianceChallenges: Set<String> = emptySet(),
     val reduceMotion: Boolean = false,
+    val localAiStats: LocalAiStats = LocalAiStats(),
 ) {
     fun toMenuSettings(): MenuSettings = MenuSettings(
         opponentType = opponentType,

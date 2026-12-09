@@ -62,3 +62,27 @@ data class PlayerSyncResponse(
     val updatedEntry: PlayerLeaderboardEntry
 )
 
+@Serializable
+data class ProfileRegisterRequest(
+    val playerName: String
+)
+
+@Serializable
+data class ProfileRegisterResponse(
+    val playerId: String,
+    val playerName: String,
+    val sessionToken: String
+)
+
+@Serializable
+data class ProfileVerifyRequest(
+    val sessionToken: String
+)
+
+@Serializable
+data class ProfileVerifyResponse(
+    val playerId: String,
+    val playerName: String,
+    val entry: PlayerLeaderboardEntry? = null
+)
+

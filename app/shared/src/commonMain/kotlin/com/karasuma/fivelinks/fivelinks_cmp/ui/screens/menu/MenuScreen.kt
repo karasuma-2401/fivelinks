@@ -73,7 +73,9 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.Player
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Rank
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Suit
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
+import com.karasuma.fivelinks.fivelinks_cmp.online.OnlineProfile
 import com.karasuma.fivelinks.fivelinks_cmp.online.ServerConfig
+import com.karasuma.fivelinks.fivelinks_cmp.storage.LocalAiStats
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.BoOCartoucheButton
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.ChuDauDialogFrame
 import com.karasuma.fivelinks.fivelinks_cmp.ui.components.ChuDauScreenFrame
@@ -138,6 +140,9 @@ fun MenuScreen(
     onToggleVibration: (Boolean) -> Unit = {},
     onStartTutorial: () -> Unit = {},
     playerId: String? = null,
+    onlineProfile: OnlineProfile = OnlineProfile(),
+    onUpdateOnlineProfile: (OnlineProfile) -> Unit = {},
+    localAiStats: LocalAiStats = LocalAiStats(),
     serverUrl: String = ServerConfig.DEV_URL,
     onStartAlliance: (() -> Unit)? = null,
     reduceMotion: Boolean = false,
@@ -308,7 +313,10 @@ fun MenuScreen(
 
         if (showLeaderboard) {
             LeaderboardDialog(
-                playerId = playerId,
+                playerId = onlineProfile.publicPlayerId ?: playerId,
+                onlineProfile = onlineProfile,
+                onUpdateOnlineProfile = onUpdateOnlineProfile,
+                localAiStats = localAiStats,
                 serverUrl = serverUrl,
                 onDismiss = { showLeaderboard = false }
             )

@@ -1,14 +1,24 @@
 package com.karasuma.fivelinks.fivelinks_cmp.online
 
 import com.karasuma.fivelinks.fivelinks_cmp.model.LeaderboardResponse
+import com.karasuma.fivelinks.fivelinks_cmp.model.ProfileRegisterRequest
+import com.karasuma.fivelinks.fivelinks_cmp.model.ProfileRegisterResponse
+import com.karasuma.fivelinks.fivelinks_cmp.model.ProfileVerifyRequest
+import com.karasuma.fivelinks.fivelinks_cmp.model.ProfileVerifyResponse
 import com.karasuma.fivelinks.fivelinks_cmp.protocol.ProtocolJson
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.encodeToString
 import kotlin.time.Duration.Companion.seconds
 
 class LeaderboardClient(
@@ -43,6 +53,37 @@ class LeaderboardClient(
         ProtocolJson.decodeFromString<LeaderboardResponse>(json)
     }
 
+    suspend fun registerProfile(
+        playerName: String,
+        serverUrl: String = defaultHttpServerUrl
+    ): Result<ProfileRegisterResponse> = runWithFallback(serverUrl) { baseUrl ->
+        val response = httpClient.post("$baseUrl/api/profile/register") {
+            contentType(ContentType.Application.Json)
+            setBody(ProtocolJson.encodeToString(ProfileRegisterRequest(playerName)))
+        }
+        check(response.status.isSuccess()) { "Không thể tạo mã hồ sơ lúc này." }
+        ProtocolJson.decodeFromString<ProfileRegisterResponse>(response.bodyAsText())
+    }
+
+    suspend fun verifyProfile(
+        sessionToken: String,
+        serverUrl: String = defaultHttpServerUrl
+    ): Result<ProfileVerifyResponse> = runWithFallback(serverUrl) { baseUrl ->
+        val response = httpClient.post("$baseUrl/api/profile/verify") {
+            contentType(ContentType.Application.Json)
+            setBody(ProtocolJson.encodeToString(ProfileVerifyRequest(sessionToken)))
+        }
+        when {
+            response.status.isSuccess() -> ProtocolJson.decodeFromString<ProfileVerifyResponse>(response.bodyAsText())
+            response.status == HttpStatusCode.BadRequest -> throw ProfileTransferException("Mã hồ sơ cần đúng 32 ký tự chữ/số.")
+            response.status == HttpStatusCode.NotFound -> throw ProfileTransferException("Không tìm thấy hồ sơ cho mã này.")
+            response.status == HttpStatusCode.TooManyRequests -> throw ProfileTransferException("Thử quá nhiều lần, vui lòng chờ 1 phút.")
+            else -> throw IllegalStateException("Không thể xác minh mã hồ sơ lúc này.")
+        }
+    }
+
+    private class ProfileTransferException(message: String) : IllegalArgumentException(message)
+
     private fun candidateBaseUrls(serverUrl: String): List<String> {
         val primary = ServerConfig.httpBaseUrl(serverUrl)
         return listOf(primary, ServerConfig.CLOUD_HTTP_URL).distinct()
@@ -67,6 +108,8 @@ class LeaderboardClient(
                         block(baseUrl)
                     }
                     return Result.success(value)
+                } catch (e: ProfileTransferException) {
+                    return Result.failure(e)
                 } catch (e: Throwable) {
                     lastError = e
                     if (!isLocal && attempt < maxAttempts) {
