@@ -19,6 +19,10 @@ data class GameState(
     val lastMove: Move? = null,
     /** Nobody can move any more (see [GameEngine.skipStuckTurns]): the game ends without a winner. */
     val isDraw: Boolean = false,
+    /** Positions protected by Tráng Men Khóa (immune to Rạn Men & Hỏa Biến). */
+    val glazedPositions: Set<BoardPosition> = emptySet(),
+    /** Hỏa Lực Lò Nung per team (0..[MAX_KILN_FIRE]). */
+    val kilnFire: Map<Team, Int> = emptyMap(),
 ) {
     val currentPlayer: Player get() = players[currentPlayerIndex]
 
@@ -27,7 +31,14 @@ data class GameState(
     fun handOf(player: Player): Hand = hands[player.id]!!
 
     fun sequencesOf(team: Team): Int = completedSequence.filter { it.team == team }.size
+
+    fun kilnFireOf(team: Team): Int = kilnFire[team] ?: 0
+
+    fun isProtected(position: BoardPosition): Boolean =
+        position in glazedPositions || completedSequence.any { position in it.positions }
+
     companion object {
-        const val SCHEMA_VERSION = 1
+        const val SCHEMA_VERSION = 2
+        const val MAX_KILN_FIRE = 3
     }
 }

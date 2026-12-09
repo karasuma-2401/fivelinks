@@ -559,7 +559,11 @@ private fun AlliancePrimary.kind(): PrimaryKind = when (this) {
         is Move.SwapDeadCard -> PrimaryKind.SWAP
         is Move.CraftPlace -> PrimaryKind.CRAFT_PLACE
         is Move.CraftRemove -> PrimaryKind.CRAFT_REMOVE
+        is Move.CraftTuQuy -> PrimaryKind.CRAFT_PLACE
         is Move.DivineWipe -> PrimaryKind.WIPE
+        is Move.KilnPlace -> PrimaryKind.PLACE
+        is Move.KilnRemove -> PrimaryKind.REMOVE
+        is Move.KilnGlaze -> PrimaryKind.PLACE
     }
 }
 
@@ -578,6 +582,10 @@ private fun AlliancePrimary.position(): BoardPosition? = when (this) {
         is Move.Remove -> action.position
         is Move.CraftPlace -> action.position
         is Move.CraftRemove -> action.position
+        is Move.CraftTuQuy -> action.position
+        is Move.KilnPlace -> action.position
+        is Move.KilnRemove -> action.position
+        is Move.KilnGlaze -> action.position
         is Move.DivineWipe, is Move.SwapDeadCard -> null
     }
 }
@@ -588,8 +596,12 @@ private fun AlliancePrimary.ownCards(): List<Card> = when (this) {
     is AlliancePrimary.Personal -> when (val action = move) {
         is Move.CraftPlace -> listOf(action.card1, action.card2)
         is Move.CraftRemove -> listOf(action.card1, action.card2)
+        is Move.CraftTuQuy -> action.cards
         is Move.DivineWipe -> action.cards
-        is Move.Place, is Move.Remove, is Move.SwapDeadCard -> listOf(action.card)
+        is Move.Place -> listOf(action.card)
+        is Move.Remove -> listOf(action.card)
+        is Move.SwapDeadCard -> listOf(action.card)
+        is Move.KilnPlace, is Move.KilnRemove, is Move.KilnGlaze -> emptyList()
     }
 }
 

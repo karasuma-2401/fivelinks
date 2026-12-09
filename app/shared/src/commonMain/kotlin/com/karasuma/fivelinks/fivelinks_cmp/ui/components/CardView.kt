@@ -340,12 +340,17 @@ fun HandCardView(
     width: Dp = HandCardWidth,
     isDead: Boolean = false,
     isCraftHighlight: Boolean = false,
+    isPartnerHint: Boolean = false,
     isGuided: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit = {}
 ) {
     val reduceMotion = LocalReduceMotion.current
-    val targetLift = if (isSelected) (-14).dp else 0.dp
+    val targetLift = when {
+        isSelected -> (-14).dp
+        isPartnerHint -> (-6).dp
+        else -> 0.dp
+    }
     val lift by animateDpAsState(
         targetValue = targetLift,
         animationSpec = if (reduceMotion) spring(stiffness = Spring.StiffnessHigh) else spring(
@@ -358,6 +363,7 @@ fun HandCardView(
         isCraftHighlight -> 2.3.dp to HoaBienEmber
         isGuided -> 2.3.dp to CobaltMid
         isSelected -> 2.2.dp to CobaltInkDeep
+        isPartnerHint -> 2.dp to Color(0xFFDAA43E)
         else -> 1.dp to PorcelainRim
     }
 
@@ -467,27 +473,41 @@ fun BoardCellCardView(
     modifier: Modifier = Modifier
 ) {
     val rankSize = with(LocalDensity.current) { (cellSize * 0.34f).toSp() }
-    Column(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = card.rank.shortName(),
-            fontFamily = ChuDauSerifFamily,
-            fontSize = rankSize,
-            lineHeight = rankSize,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.3).sp,
-            color = card.suit.color(),
-            maxLines = 1,
-            softWrap = false
-        )
-        Spacer(modifier = Modifier.height(cellSize * 0.04f))
-        SuitVector(
-            suit = card.suit,
-            modifier = Modifier.size(cellSize * 0.34f),
-            color = card.suit.color()
-        )
+    val isMaster = card.rank.isRoyalChuDau()
+    Box(modifier = modifier.fillMaxSize()) {
+        if (isMaster) {
+            // Subtle warm kiln-gold dot in top-right marks Độc Bản (1), Trân Phẩm (11), Kiệt Tác (12)
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val r = (size.minDimension * 0.065f).coerceAtLeast(1.4f)
+                drawCircle(
+                    color = Color(0xFFD89F38).copy(alpha = 0.85f),
+                    radius = r,
+                    center = Offset(size.width - r * 2.1f, r * 2.1f)
+                )
+            }
+        }
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = card.rank.shortName(),
+                fontFamily = ChuDauSerifFamily,
+                fontSize = rankSize,
+                lineHeight = rankSize,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.3).sp,
+                color = card.suit.color(),
+                maxLines = 1,
+                softWrap = false
+            )
+            Spacer(modifier = Modifier.height(cellSize * 0.04f))
+            SuitVector(
+                suit = card.suit,
+                modifier = Modifier.size(cellSize * 0.34f),
+                color = card.suit.color()
+            )
+        }
     }
 }

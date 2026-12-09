@@ -1,6 +1,7 @@
 package com.karasuma.fivelinks.fivelinks_cmp.protocol
 
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Board
+import com.karasuma.fivelinks.fivelinks_cmp.domain.BoardPosition
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Card
 import com.karasuma.fivelinks.fivelinks_cmp.domain.ChipMap
 import com.karasuma.fivelinks.fivelinks_cmp.domain.ChipSequence
@@ -40,6 +41,8 @@ data class PlayerView(
     val isDraw: Boolean = false,
     val turnNumber: Int,
     val lastMove: Move? = null,
+    val glazedPositions: Set<BoardPosition> = emptySet(),
+    val kilnFire: Map<Team, Int> = emptyMap(),
 ) {
     val currentPlayer: Player get() = players[currentPlayerIndex]
     val isGameOver: Boolean get() = winner != null || isDraw
@@ -64,6 +67,8 @@ fun GameState.viewFor(playerId: PlayerId): PlayerView {
         isDraw = isDraw,
         turnNumber = turnNumber,
         lastMove = lastMove,
+        glazedPositions = glazedPositions,
+        kilnFire = kilnFire,
     )
 }
 
@@ -86,6 +91,8 @@ fun PlayerView.toGameState(board: Board): GameState = GameState(
     turnNumber = turnNumber,
     lastMove = lastMove,
     isDraw = isDraw,
+    glazedPositions = glazedPositions,
+    kilnFire = kilnFire,
 )
 
 private val STAND_IN_CARD = Card(Suit.CLUBS, Rank.TWO)

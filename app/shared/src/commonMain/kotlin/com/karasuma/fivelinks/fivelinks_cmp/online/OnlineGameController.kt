@@ -6,6 +6,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.Player
 import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.CardSelection
 import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.GameController
 import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.GameUiState
+import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.KilnPower
 import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.TacticalAction
 import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.cardSelection
 import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.moveForTap
@@ -65,6 +66,15 @@ class OnlineGameController(
         val game = playableGame() ?: return
         val wipe = selectionFor(game).tacticalAction as? TacticalAction.DivineWipe ?: return
         play(Move.DivineWipe(game.view.viewerId, wipe.cards))
+    }
+
+    override fun selectKilnPower(power: KilnPower?) {
+        val game = playableGame() ?: return
+        val state = effectiveState(game)
+        val current = selectionFor(game).kilnPower
+        val nextPower = if (power == current) null else power
+        session.clearError()
+        this.picked.value = Picked(game.view.turnNumber, cardSelection(state, me(game), emptySet(), nextPower))
     }
 
     override fun swapDeadCard(index: Int) {
@@ -158,8 +168,10 @@ class OnlineGameController(
             gameState = effectiveState,
             selectedCardIndices = selection.indices,
             activeTacticalAction = selection.tacticalAction,
+            activeKilnPower = selection.kilnPower,
             validPlacementPositions = selection.placements,
             validSnipePositions = selection.snipes,
+            validGlazePositions = selection.glazes,
             // The screen holds input while a move is on its way to the server.
             isPassingTurn = game.awaitingMove,
             errorMessage = error,

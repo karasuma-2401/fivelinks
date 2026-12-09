@@ -45,8 +45,8 @@ internal fun moveNotice(previous: GameState, current: GameState, id: Long): Game
         )
     }
 
-    // Against the AI the player already knows what they just did, except for Hỏa Biến.
-    if (soloVsAi && !mover.isAi && move !is Move.DivineWipe) return null
+    // Against the AI the player already knows what they just did, except for signature moments.
+    if (soloVsAi && !mover.isAi && move !is Move.DivineWipe && move !is Move.CraftTuQuy) return null
 
     val actor = actorName(mover.team, current, soloVsAi)
     val teamColor = mover.team.primaryColor()
@@ -58,18 +58,28 @@ internal fun moveNotice(previous: GameState, current: GameState, id: Long): Game
         }
         is Move.CraftPlace ->
             GameNotice(id, "$actor Phối Men hợp đôi, điểm tự do vào", teamColor, LineIcon.Sparkle, current.board.cardAt(move.position))
-        is Move.Remove, is Move.CraftRemove -> {
-            val position = if (move is Move.Remove) move.position else (move as Move.CraftRemove).position
-            val target = if (soloVsAi) "dùng Rạn Men gỡ quân của bạn tại" else "dùng Rạn Men gỡ quân tại"
-            GameNotice(id, "$actor $target", BrandRed, LineIcon.Crosshair, current.board.cardAt(position))
+        is Move.CraftTuQuy ->
+            GameNotice(id, "$actor khai lò Tứ Quý · Tráng Men Khóa tại", GoldAccent, LineIcon.Sparkle, current.board.cardAt(move.position), emphasis = true)
+        is Move.Remove, is Move.CraftRemove, is Move.KilnRemove -> {
+            val position = when (move) {
+                is Move.Remove -> move.position
+                is Move.CraftRemove -> move.position
+                is Move.KilnRemove -> move.position
+            }
+            val source = if (move is Move.KilnRemove) "dùng Hỏa Lực Rạn Men gỡ quân tại" else "dùng Rạn Men gỡ quân tại"
+            GameNotice(id, "$actor $source", BrandRed, LineIcon.Crosshair, current.board.cardAt(position))
         }
+        is Move.KilnPlace ->
+            GameNotice(id, "$actor dùng Hỏa Lực điểm men vào", GoldAccent, LineIcon.KilnFlame, current.board.cardAt(move.position))
+        is Move.KilnGlaze ->
+            GameNotice(id, "$actor dùng Hỏa Lực Tráng Men Khóa tại", GoldAccent, LineIcon.Star, current.board.cardAt(move.position))
         is Move.DivineWipe -> {
             val text = when {
-                !soloVsAi -> "$actor kích hoạt Hỏa Biến Lò Nung!"
-                mover.isAi -> "AI kích hoạt Hỏa Biến! Các quân chưa khóa bị rạn vỡ"
-                else -> "Bạn kích hoạt Hỏa Biến! Quét sạch quân chưa khóa của đối thủ"
+                !soloVsAi -> "$actor kích hoạt Hỏa Biến Nhất Sắc!"
+                mover.isAi -> "AI kích hoạt Hỏa Biến Nhất Sắc! Quân chưa khóa bị rạn vỡ"
+                else -> "Hỏa Biến Nhất Sắc! Quét sạch quân chưa khóa của đối thủ"
             }
-            GameNotice(id, text, GoldAccent, LineIcon.Bolt, emphasis = true)
+            GameNotice(id, text, GoldAccent, LineIcon.KilnFlame, emphasis = true)
         }
         is Move.SwapDeadCard -> GameNotice(id, "$actor đổi một thẻ mẫu hết ô", teamColor, LineIcon.Restart)
     }

@@ -79,3 +79,25 @@ object Cards {
 fun Card.isJack(): Boolean = rank == Rank.JACK
 fun Card.isTwoEyedJack(): Boolean = isJack() && (suit == Suit.CLUBS || suit == Suit.DIAMONDS)
 fun Card.isOneEyedJack(): Boolean = isJack() && (suit == Suit.SPADES || suit == Suit.HEARTS)
+
+/**
+ * 12-rank continuous ceramic ring for Họa Men 2.0:
+ * `1` (Độc Bản / ACE) -> `2..10` -> `11` (Trân Phẩm / QUEEN) -> `12` (Kiệt Tác / KING) -> `1`.
+ * Technique cards (`JACK` = Phóng Bút / Rạn Men) live outside the 1..12 ceramic ring (`null`).
+ */
+val Rank.ceramicOrder: Int?
+    get() = when (this) {
+        Rank.ACE -> 1
+        Rank.TWO -> 2
+        Rank.THREE -> 3
+        Rank.FOUR -> 4
+        Rank.FIVE -> 5
+        Rank.SIX -> 6
+        Rank.SEVEN -> 7
+        Rank.EIGHT -> 8
+        Rank.NINE -> 9
+        Rank.TEN -> 10
+        Rank.QUEEN -> 11
+        Rank.KING -> 12
+        Rank.JACK -> null
+    }

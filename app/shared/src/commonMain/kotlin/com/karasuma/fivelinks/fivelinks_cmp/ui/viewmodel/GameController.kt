@@ -13,6 +13,8 @@ interface GameController {
 
     fun triggerDivineWipe()
 
+    fun selectKilnPower(power: KilnPower?) = Unit
+
     fun swapDeadCard(index: Int)
 
     fun reorderHand(fromIndex: Int, toIndex: Int) = Unit

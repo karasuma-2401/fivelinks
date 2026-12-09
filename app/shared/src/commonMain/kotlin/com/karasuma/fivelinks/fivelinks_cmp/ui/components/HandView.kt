@@ -83,6 +83,8 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiLuc
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.primaryColor
+import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.KilnPower
+import androidx.compose.foundation.clickable
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -104,6 +106,8 @@ fun HandView(
     onReorderHand: ((fromIndex: Int, toIndex: Int) -> Unit)? = null,
     onCardDragHover: ((cardIndex: Int, globalOffset: Offset) -> Unit)? = null,
     onCardDrop: ((cardIndex: Int, globalOffset: Offset) -> Unit)? = null,
+    activeKilnPower: KilnPower? = null,
+    onSelectKilnPower: ((KilnPower?) -> Unit)? = null,
 ) {
     fun isCardDead(card: Card): Boolean {
         if (card.isJack()) return false
@@ -112,7 +116,7 @@ fun HandView(
         return positions.all { gameState.chips.contains(it) } && !gameState.deck.isEmpty()
     }
 
-    // Smart Phối Men discovery: detect craftable pair or suited-connector indices in hand
+    // Smart Phối Men discovery: detect any craftable pair, suited-connector, Tứ Quý, or Hỏa Biến in hand
     val craftableIndices = remember(hand.cards, gameState.config.enableTacticalCrafting, isInteractive) {
         if (!isInteractive || !gameState.config.enableTacticalCrafting) return@remember emptySet<Int>()
         val result = mutableSetOf<Int>()
@@ -124,6 +128,62 @@ fun HandView(
                 if (sameRank || suitedConn) {
                     result += i
                     result += j
+                }
+            }
+        }
+        if (TacticalPatterns.findTuQuy(hand) != null) {
+            cards.forEachIndexed { idx, c -> if (!c.isJack()) result += idx }
+        }
+        if (TacticalPatterns.findStraightFlush(hand) != null) {
+            cards.forEachIndexed { idx, c -> if (!c.isJack()) result += idx }
+        }
+        result
+    }
+
+    // Smart Partner Highlight: when 1 card is selected, highlight every partner card in hand that forms
+    // Hợp Đôi, Liền Mạch (1..12), Tứ Quý Khai Lò, or Hỏa Biến Nhất Sắc so players never have to guess adjacency!
+    val smartPartnerIndices = remember(hand.cards, selectedIndices, gameState.config.enableTacticalCrafting, isInteractive) {
+        if (!isInteractive || !gameState.config.enableTacticalCrafting || selectedIndices.isEmpty()) {
+            return@remember emptySet<Int>()
+        }
+        val cards = hand.cards
+        val picked = selectedIndices.filter { it in cards.indices }
+        if (picked.isEmpty()) return@remember emptySet<Int>()
+        val result = mutableSetOf<Int>()
+
+        if (picked.size == 1) {
+            val anchor = cards[picked.first()]
+            val sameSuitCount = if (anchor.isJack()) 0 else cards.count { !it.isJack() && it.suit == anchor.suit }
+            val hasTuQuy = !anchor.isJack() && TacticalPatterns.findTuQuy(hand) != null
+            for (j in cards.indices) {
+                if (j == picked.first()) continue
+                val other = cards[j]
+                val pairsOrConnects = TacticalPatterns.isPair(anchor, other) || TacticalPatterns.isSuitedConnector(anchor, other)
+                val sameSuitFlush = sameSuitCount >= 5 && !other.isJack() && other.suit == anchor.suit
+                val tuQuyPartner = hasTuQuy && !other.isJack() && other.suit != anchor.suit
+                if (pairsOrConnects || sameSuitFlush || tuQuyPartner) {
+                    result += j
+                }
+            }
+        } else if (picked.size in 2..4) {
+            val chosen = picked.map { cards[it] }
+            if (chosen.none { it.isJack() }) {
+                val chosenSuits = chosen.map { it.suit }.toSet()
+                // Building toward Tứ Quý (distinct suits so far)
+                if (chosenSuits.size == chosen.size && chosen.size < 4 && TacticalPatterns.findTuQuy(hand) != null) {
+                    for (j in cards.indices) {
+                        if (j !in picked && !cards[j].isJack() && cards[j].suit !in chosenSuits) {
+                            result += j
+                        }
+                    }
+                }
+                // Building toward Hỏa Biến Nhất Sắc (all same suit so far)
+                if (chosenSuits.size == 1 && cards.count { !it.isJack() && it.suit == chosenSuits.first() } >= 5) {
+                    for (j in cards.indices) {
+                        if (j !in picked && !cards[j].isJack() && cards[j].suit == chosenSuits.first()) {
+                            result += j
+                        }
+                    }
                 }
             }
         }
@@ -224,12 +284,17 @@ fun HandView(
                     when {
                         chosen.size == 2 && TacticalPatterns.isPair(chosen[0], chosen[1]) -> 1 // Hợp Đôi
                         chosen.size == 2 && TacticalPatterns.isSuitedConnector(chosen[0], chosen[1]) -> 2 // Liền Mạch
-                        TacticalPatterns.isStraightFlush(chosen) -> 3 // Hỏa Biến
+                        chosen.size == 4 && TacticalPatterns.isTuQuy(chosen) -> 4 // Tứ Quý Khai Lò
+                        TacticalPatterns.isHoaBien(chosen) -> 3 // Hỏa Biến Nhất Sắc
                         else -> 0
                     }
                 } else 0
                 if (validComboKind != 0) {
-                    val glowA = if (validComboKind == 1) CobaltMid else TamThaiSon
+                    val glowA = when (validComboKind) {
+                        1 -> CobaltMid
+                        4 -> TamThaiLuc
+                        else -> TamThaiSon
+                    }
                     val glowB = if (validComboKind == 1) TamThaiLuc else GoldAccent
                     val pulseAlpha = if (reduceMotion) 0.78f else (0.58f + 0.36f * fusionPhase)
                     Canvas(
@@ -408,6 +473,7 @@ fun HandView(
                             isSelected = isSelected,
                             isDead = isCardDead(card),
                             isCraftHighlight = isSelected && selectedIndices.size >= 2,
+                            isPartnerHint = !isSelected && index in smartPartnerIndices,
                             isGuided = isGuided,
                             enabled = isCardEnabled,
                             onClick = {
@@ -497,7 +563,52 @@ fun HandView(
                     maxLines = 1
                 )
             }
-            if (craftableIndices.isNotEmpty() && selectedIndices.isEmpty()) {
+            if (gameState.config.enableTacticalCrafting) {
+                val fire = gameState.kilnFireOf(owner.team)
+                val kilnReady = fire >= GameState.MAX_KILN_FIRE
+                val kilnActive = activeKilnPower != null
+                val fireAccent = if (kilnReady) GoldAccent else TamThaiSon
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(
+                            when {
+                                kilnActive -> GoldAccent
+                                kilnReady -> GoldAccent.copy(alpha = 0.20f)
+                                else -> MaterialTheme.colorScheme.surface
+                            }
+                        )
+                        .border(
+                            width = if (kilnReady) 1.3.dp else 0.9.dp,
+                            color = fireAccent.copy(alpha = if (kilnReady) 0.9f else 0.35f),
+                            shape = CircleShape,
+                        )
+                        .then(
+                            if (kilnReady && isInteractive && onSelectKilnPower != null) {
+                                Modifier.clickable {
+                                    onSelectKilnPower(if (kilnActive) null else KilnPower.PLACE)
+                                }
+                            } else Modifier
+                        )
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    LineIconView(
+                        icon = LineIcon.KilnFlame,
+                        color = if (kilnActive) MenTroTrauLight else fireAccent,
+                        modifier = Modifier.size(13.dp),
+                    )
+                    Text(
+                        text = if (kilnReady) "Lò $fire/3" else "$fire/3",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (kilnActive) MenTroTrauLight else if (kilnReady) GoldAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+            if (craftableIndices.isNotEmpty() && selectedIndices.isEmpty() && activeKilnPower == null) {
                 Row(
                     modifier = Modifier
                         .clip(CircleShape)

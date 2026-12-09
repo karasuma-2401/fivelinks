@@ -191,7 +191,7 @@ fun MenuScreen(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Gốm Hoa Lam · Chiến Thuật · Liên Minh",
+                    text = "Gốm Hoa Lam · Chiến Thuật · Lò Nung",
                     fontFamily = ChuDauSerifFamily,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
@@ -239,21 +239,11 @@ fun MenuScreen(
                     }
                 )
 
-                if (onStartAlliance != null) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    BoOCartoucheButton(
-                        title = "Liên Minh 2v2",
-                        subtitle = "4 người online · Tiếp Sức",
-                        style = PorcelainPlaqueStyle.IVORY_SECONDARY,
-                        onClick = onStartAlliance
-                    )
-                }
-
                 Spacer(modifier = Modifier.height(12.dp))
 
                 BoOCartoucheButton(
                     title = "Sảnh Trực Tuyến",
-                    subtitle = "Phòng mã · Khán giả",
+                    subtitle = "Đấu trí 1v1 · Phòng mã",
                     style = PorcelainPlaqueStyle.IVORY_SECONDARY,
                     onClick = onStartOnline
                 )
@@ -562,8 +552,8 @@ private fun CeramicSettingsDialog(
             PanelDivider()
             SettingToggle(
                 icon = LineIcon.KilnFlame,
-                title = "Luật Phối Men & Hỏa Biến",
-                subtitle = "Ghép bài Phóng Bút, Rạn Men & Hỏa Biến",
+                title = "Luật Phối Men & Lò Nung",
+                subtitle = "Phối Men, Tứ Quý Khai Lò, Hỏa Biến & Hỏa Lực",
                 checked = settings.enableTactical,
                 onCheckedChange = { onSettingsChange(settings.copy(enableTactical = it)) }
             )

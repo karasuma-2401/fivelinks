@@ -113,8 +113,46 @@ class HeuristicEvaluator(
                 val wasThreat = (beforeOppOpen4 - afterOppOpen4) > 0
                 if (!wasThreat) score += weights.wasteRemoveJack
             }
+            is Move.CraftTuQuy -> {
+                score += extensionAround(after, move.position, myTeam) * weights.extendSelfPerChip
+                score += blockingAround(state, move.position, oppTeams) *
+                        weights.blockOpponentPerChip * weights.defensiveMultiplier
+                score += centerBias(move.position) * weights.centerControl
+                score += adjacentCornerCount(move.position) * weights.cornerAdjacency
+                score += 120.0 // Bonus for permanent Tráng Men Khóa protection
+                if (newSeqs == 0 && afterMyOpen4 == beforeMyOpen4 && beforeOppOpen4 == afterOppOpen4) {
+                    score += weights.wasteWildJack * 1.3
+                }
+            }
             is Move.DivineWipe -> {
-                score += 500_000.0
+                val oppBefore = oppTeams.sumOf { t -> state.chips.positionFor(t).size }
+                val oppAfter = oppTeams.sumOf { t -> after.chips.positionFor(t).size }
+                val wiped = (oppBefore - oppAfter).coerceAtLeast(0)
+                if (wiped >= 3 || beforeOppOpen4 > afterOppOpen4) {
+                    score += wiped * 1_800.0
+                } else {
+                    score += weights.wasteWildJack * 2.0
+                }
+            }
+            is Move.KilnPlace -> {
+                score += extensionAround(after, move.position, myTeam) * weights.extendSelfPerChip
+                score += blockingAround(state, move.position, oppTeams) *
+                        weights.blockOpponentPerChip * weights.defensiveMultiplier
+                score += centerBias(move.position) * weights.centerControl
+                score += adjacentCornerCount(move.position) * weights.cornerAdjacency
+                if (newSeqs == 0 && afterMyOpen4 == beforeMyOpen4 && beforeOppOpen4 == afterOppOpen4) {
+                    score += weights.wasteWildJack * 0.7
+                }
+            }
+            is Move.KilnRemove -> {
+                score += centerBias(move.position) * weights.centerControl
+                val wasThreat = (beforeOppOpen4 - afterOppOpen4) > 0
+                if (!wasThreat) score += weights.wasteRemoveJack
+            }
+            is Move.KilnGlaze -> {
+                val ext = extensionAround(state, move.position, myTeam)
+                score += ext * 60.0 + centerBias(move.position) * 5.0
+                if (ext < 3) score += weights.wasteWildJack
             }
         }
         return score

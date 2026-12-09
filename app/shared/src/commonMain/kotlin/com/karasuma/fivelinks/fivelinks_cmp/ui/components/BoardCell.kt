@@ -44,6 +44,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMist
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiLuc
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
 
@@ -61,6 +62,8 @@ fun BoardCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isLockedSequence: Boolean = false,
+    isGlazed: Boolean = false,
+    isValidGlazeTarget: Boolean = false,
     isHoveredDrop: Boolean = false,
     interactive: Boolean = true,
     animateChipIn: Boolean = true,
@@ -81,11 +84,17 @@ fun BoardCell(
         if (chipTeam != null) {
             append(", có quân của đội ${chipTeam.displayName()}")
         }
+        if (isGlazed) {
+            append(", đã Tráng Men Khóa bảo hộ")
+        }
         if (isValidPlacement) {
             append(", có thể đặt quân")
         }
         if (isValidSnipeTarget) {
             append(", có thể gỡ quân này")
+        }
+        if (isValidGlazeTarget) {
+            append(", có thể Tráng Men Khóa quân này")
         }
         if (isLastMove) {
             append(", nước đi vừa rồi")
@@ -93,7 +102,7 @@ fun BoardCell(
     }
 
     val tileShape = RoundedCornerShape(cellSize * 0.13f)
-    val isFocusedTarget = isValidPlacement || isValidSnipeTarget || isHoveredDrop
+    val isFocusedTarget = isValidPlacement || isValidSnipeTarget || isValidGlazeTarget || isHoveredDrop
     val reduceMotion = LocalReduceMotion.current
     val targetScale by animateFloatAsState(
         targetValue = when {
@@ -116,7 +125,11 @@ fun BoardCell(
             .padding(0.8.dp)
             .then(
                 if (isFocusedTarget) {
-                    val focusGlow = if (isValidSnipeTarget) TamThaiSon else placementAccent
+                    val focusGlow = when {
+                        isValidSnipeTarget -> TamThaiSon
+                        isValidGlazeTarget -> GoldAccent
+                        else -> placementAccent
+                    }
                     Modifier.shadow(
                         elevation = if (isHoveredDrop) 8.dp else 4.dp,
                         shape = tileShape,
@@ -158,6 +171,7 @@ fun BoardCell(
                     }
                     isValidPlacement -> drawPlacementGlow(pulse.value, placementAccent)
                     isValidSnipeTarget -> drawCrosshair(pulse.value)
+                    isValidGlazeTarget -> drawPlacementGlow(pulse.value, GoldAccent)
                 }
             },
         contentAlignment = Alignment.Center
@@ -181,6 +195,7 @@ fun BoardCell(
                 team = chipTeam,
                 isLastMove = isLastMove,
                 isLockedSequence = isLockedSequence,
+                isGlazed = isGlazed,
                 pulse = pulse,
                 animateIn = animateChipIn,
                 modifier = Modifier.fillMaxSize()

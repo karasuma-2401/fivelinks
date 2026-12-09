@@ -56,12 +56,12 @@ fun Suit.cardBackground(): Color = MenTroTrauLight
 fun Suit.color(): Color = if (isRed()) TamThaiSon else CobaltMid
 
 /**
- * Hoàng Triều Chu Đậu porcelain rank label:
- * 2–10, P (Phượng / Queen), L (Long / King), Ấ (Ấn / Ace), J (Power Tile).
- * The two power tile roles share the rank between 10 and Phượng.
+ * Thập Nhị Mẫu Gốm — 12 continuous Vietnamese ceramic ranks:
+ * `1` (Độc Bản / ACE) -> `2–10` -> `11` (Trân Phẩm / QUEEN) -> `12` (Kiệt Tác / KING) -> `1`.
+ * Technique cards (`JACK` = Phóng Bút / Rạn Men) live independently outside the 1..12 ring.
  */
 fun Rank.shortName(): String = when (this) {
-    Rank.ACE -> "Ấ"
+    Rank.ACE -> "1"
     Rank.TWO -> "2"
     Rank.THREE -> "3"
     Rank.FOUR -> "4"
@@ -71,16 +71,16 @@ fun Rank.shortName(): String = when (this) {
     Rank.EIGHT -> "8"
     Rank.NINE -> "9"
     Rank.TEN -> "10"
-    Rank.JACK -> "J"
-    Rank.QUEEN -> "P"
-    Rank.KING -> "L"
+    Rank.JACK -> "★"
+    Rank.QUEEN -> "11"
+    Rank.KING -> "12"
 }
 
 fun Rank.porcelainName(): String = when (this) {
-    Rank.ACE -> "Ấn"
-    Rank.QUEEN -> "Phượng"
-    Rank.KING -> "Long"
-    Rank.JACK -> "Quyền năng"
+    Rank.ACE -> "Độc Bản"
+    Rank.QUEEN -> "Trân"
+    Rank.KING -> "Kiệt"
+    Rank.JACK -> "Kỹ Nghệ"
     else -> shortName()
 }
 

@@ -47,9 +47,31 @@ class TacticalEngine(
                 }
             }
 
+            val kilnBlockPlaces = moves.filterIsInstance<Move.KilnPlace>().filter { it.position in dangerCells }
+            if (kilnBlockPlaces.isNotEmpty()) {
+                return kilnBlockPlaces.maxBy { heuristic.score(state, it, playerId) }
+            }
+
+            val kilnRemoves = moves.filterIsInstance<Move.KilnRemove>()
+            if (kilnRemoves.isNotEmpty()) {
+                val usefulKilnRemoves = kilnRemoves.filter { move ->
+                    val after = GameEngine.applyMove(state, move).getOrNull() ?: return@filter false
+                    val afterThreat = oppTeams.sumOf { ThreatDetector.countOpenFours(after, it) }
+                    afterThreat < beforeThreat
+                }
+                if (usefulKilnRemoves.isNotEmpty()) {
+                    return findBestRemoveTarget(usefulKilnRemoves) { it.position }
+                }
+            }
+
             val craftBlockPlaces = moves.filterIsInstance<Move.CraftPlace>().filter { it.position in dangerCells }
             if (craftBlockPlaces.isNotEmpty()) {
                 return craftBlockPlaces.maxBy { heuristic.score(state, it, playerId) }
+            }
+
+            val tuQuyBlockPlaces = moves.filterIsInstance<Move.CraftTuQuy>().filter { it.position in dangerCells }
+            if (tuQuyBlockPlaces.isNotEmpty()) {
+                return tuQuyBlockPlaces.maxBy { heuristic.score(state, it, playerId) }
             }
 
             val craftRemoves = moves.filterIsInstance<Move.CraftRemove>()

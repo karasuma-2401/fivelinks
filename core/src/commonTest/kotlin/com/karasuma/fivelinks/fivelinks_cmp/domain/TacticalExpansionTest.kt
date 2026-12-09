@@ -64,6 +64,16 @@ class TacticalExpansionTest {
         val cK = Card(Suit.CLUBS, Rank.KING)
         assertTrue(TacticalPatterns.isSuitedConnector(cK, cA))
 
+        // 10 -> 11 (Trân / QUEEN) connects continuously with no Jack gap!
+        val c10 = Card(Suit.CLUBS, Rank.TEN)
+        val cQ = Card(Suit.CLUBS, Rank.QUEEN)
+        assertTrue(TacticalPatterns.isSuitedConnector(c10, cQ))
+
+        // Technique card (JACK) lives outside the 1..12 ceramic ring -> never connects
+        val cJ = Card(Suit.CLUBS, Rank.JACK)
+        assertFalse(TacticalPatterns.isSuitedConnector(c10, cJ))
+        assertFalse(TacticalPatterns.isSuitedConnector(cJ, cQ))
+
         // Different suits -> false
         val s8 = Card(Suit.SPADES, Rank.EIGHT)
         assertFalse(TacticalPatterns.isSuitedConnector(h8, s8))
@@ -74,36 +84,27 @@ class TacticalExpansionTest {
     }
 
     @Test
-    fun testIsStraightFlush() {
-        // Standard Straight Flush
-        val sf1 = listOf(
+    fun testIsHoaBienFlush() {
+        // 5 non-technique cards of the same Tứ Quý suit (consecutive or non-consecutive) -> valid!
+        val sameSuit = listOf(
+            Card(Suit.DIAMONDS, Rank.TWO),
             Card(Suit.DIAMONDS, Rank.FIVE),
-            Card(Suit.DIAMONDS, Rank.SIX),
             Card(Suit.DIAMONDS, Rank.SEVEN),
-            Card(Suit.DIAMONDS, Rank.EIGHT),
-            Card(Suit.DIAMONDS, Rank.NINE),
+            Card(Suit.DIAMONDS, Rank.QUEEN),
+            Card(Suit.DIAMONDS, Rank.ACE),
         )
-        assertTrue(TacticalPatterns.isStraightFlush(sf1))
+        assertTrue(TacticalPatterns.isHoaBien(sameSuit))
+        assertTrue(TacticalPatterns.isStraightFlush(sameSuit))
 
-        // Royal Straight Flush (10 - J - Q - K - A)
-        val royal = listOf(
+        // Technique card (JACK) excluded from Hỏa Biến Nhất Sắc -> false
+        val withJack = listOf(
             Card(Suit.SPADES, Rank.TEN),
             Card(Suit.SPADES, Rank.JACK),
             Card(Suit.SPADES, Rank.QUEEN),
             Card(Suit.SPADES, Rank.KING),
             Card(Suit.SPADES, Rank.ACE),
         )
-        assertTrue(TacticalPatterns.isStraightFlush(royal))
-
-        // Wheel Straight Flush (A - 2 - 3 - 4 - 5)
-        val wheel = listOf(
-            Card(Suit.CLUBS, Rank.ACE),
-            Card(Suit.CLUBS, Rank.TWO),
-            Card(Suit.CLUBS, Rank.THREE),
-            Card(Suit.CLUBS, Rank.FOUR),
-            Card(Suit.CLUBS, Rank.FIVE),
-        )
-        assertTrue(TacticalPatterns.isStraightFlush(wheel))
+        assertFalse(TacticalPatterns.isHoaBien(withJack))
 
         // Mixed suits -> false
         val mixedSuit = listOf(
@@ -113,20 +114,10 @@ class TacticalExpansionTest {
             Card(Suit.DIAMONDS, Rank.EIGHT),
             Card(Suit.DIAMONDS, Rank.NINE),
         )
-        assertFalse(TacticalPatterns.isStraightFlush(mixedSuit))
-
-        // Gap in ranks -> false
-        val gap = listOf(
-            Card(Suit.DIAMONDS, Rank.FIVE),
-            Card(Suit.DIAMONDS, Rank.SIX),
-            Card(Suit.DIAMONDS, Rank.SEVEN),
-            Card(Suit.DIAMONDS, Rank.NINE),
-            Card(Suit.DIAMONDS, Rank.TEN),
-        )
-        assertFalse(TacticalPatterns.isStraightFlush(gap))
+        assertFalse(TacticalPatterns.isHoaBien(mixedSuit))
 
         // Wrong count -> false
-        assertFalse(TacticalPatterns.isStraightFlush(sf1.take(4)))
+        assertFalse(TacticalPatterns.isHoaBien(sameSuit.take(4)))
     }
 
     @Test
@@ -312,23 +303,24 @@ class TacticalExpansionTest {
     // ==========================================
 
     @Test
-    fun testDivineWipe_wipesAllOpponentChipsAndLockedSequences() {
-        val royalSpades = listOf(
+    fun testDivineWipe_wipesUnlockedOpponentChipsPreservesLockedAndGlazed() {
+        val fiveSpades = listOf(
+            Card(Suit.SPADES, Rank.TWO),
+            Card(Suit.SPADES, Rank.SIX),
             Card(Suit.SPADES, Rank.TEN),
-            Card(Suit.SPADES, Rank.JACK),
             Card(Suit.SPADES, Rank.QUEEN),
-            Card(Suit.SPADES, Rank.KING),
             Card(Suit.SPADES, Rank.ACE),
         )
 
         var state = tacticalGame()
         val p0 = state.currentPlayer
 
-        // Setup opponent with 4 regular chips and 1 locked sequence of 5 chips
+        // Setup opponent with locked 5-link, glazed chip, and 2 unprotected chips
         val oppSeqPositions = listOf(
             BoardPosition(1, 1), BoardPosition(1, 2), BoardPosition(1, 3),
             BoardPosition(1, 4), BoardPosition(1, 5)
         )
+        val oppGlazedPos = BoardPosition(3, 3)
         val oppOtherPositions = listOf(BoardPosition(4, 4), BoardPosition(5, 5))
 
         // Setup player's own chip and sequence
@@ -340,6 +332,7 @@ class TacticalExpansionTest {
 
         var chips = ChipMap()
         oppSeqPositions.forEach { chips = chips.place(it, Team.RED) }
+        chips = chips.place(oppGlazedPos, Team.RED)
         oppOtherPositions.forEach { chips = chips.place(it, Team.RED) }
         chips = chips.place(myPos, Team.BLUE)
         mySeqPositions.forEach { chips = chips.place(it, Team.BLUE) }
@@ -350,21 +343,23 @@ class TacticalExpansionTest {
         )
 
         state = state.copy(
-            hands = state.hands + (p0.id to Hand(royalSpades)),
+            hands = state.hands + (p0.id to Hand(fiveSpades)),
             chips = chips,
+            glazedPositions = setOf(oppGlazedPos),
             completedSequence = completedSequences
         )
 
-        // Execute Divine Wipe
-        val move = Move.DivineWipe(p0.id, royalSpades)
+        // Execute Hỏa Biến Nhất Sắc
+        val move = Move.DivineWipe(p0.id, fiveSpades)
         val next = GameEngine.applyMove(state, move).getOrThrow()
 
-        // 1. ALL opponent chips wiped out!
-        oppSeqPositions.forEach { assertNull(next.chips.at(it), "Locked opponent chip at $it must be wiped") }
-        oppOtherPositions.forEach { assertNull(next.chips.at(it), "Opponent chip at $it must be wiped") }
+        // 1. Unprotected opponent chips are wiped out!
+        oppOtherPositions.forEach { assertNull(next.chips.at(it), "Unprotected opponent chip at $it must be wiped") }
 
-        // 2. Opponent completed sequences wiped!
-        assertEquals(0, next.sequencesOf(Team.RED))
+        // 2. Locked opponent sequences and Tráng Men Khóa chips are preserved!
+        oppSeqPositions.forEach { assertEquals(Team.RED, next.chips.at(it), "Locked opponent chip at $it must survive") }
+        assertEquals(Team.RED, next.chips.at(oppGlazedPos), "Glazed opponent chip must survive Hỏa Biến")
+        assertEquals(1, next.sequencesOf(Team.RED))
 
         // 3. Own team chips and sequences are 100% PRESERVED!
         assertEquals(Team.BLUE, next.chips.at(myPos))
@@ -373,17 +368,17 @@ class TacticalExpansionTest {
 
         // 4. 5 cards discarded, 5 cards redrawn
         assertEquals(5, next.handOf(p0).size)
-        royalSpades.forEach { assertTrue(it in next.discard) }
+        fiveSpades.forEach { assertTrue(it in next.discard) }
 
         // 5. Turn advanced
         assertEquals("p1", next.currentPlayer.id)
     }
 
     @Test
-    fun testDivineWipe_failsIfNotStraightFlush() {
+    fun testDivineWipe_failsIfNotSameSuitFive() {
         val invalidCards = listOf(
             Card(Suit.SPADES, Rank.TEN),
-            Card(Suit.HEARTS, Rank.JACK), // Different suit!
+            Card(Suit.HEARTS, Rank.NINE), // Different suit!
             Card(Suit.SPADES, Rank.QUEEN),
             Card(Suit.SPADES, Rank.KING),
             Card(Suit.SPADES, Rank.ACE),
@@ -396,7 +391,58 @@ class TacticalExpansionTest {
         val move = Move.DivineWipe(p0.id, invalidCards)
         val result = GameEngine.applyMove(state, move)
         assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull()!!.message!!.contains("suited straight flush"))
+        assertTrue(result.exceptionOrNull()!!.message!!.contains("same Tứ Quý suit"))
+    }
+
+    // ==========================================
+    // 4b. Tứ Quý Khai Lò & Hỏa Lực Lò Nung Tests
+    // ==========================================
+
+    @Test
+    fun testCraftTuQuy_placesAndGlazeLocksChip() {
+        val tuQuy = listOf(
+            Card(Suit.HEARTS, Rank.THREE),
+            Card(Suit.DIAMONDS, Rank.FIVE),
+            Card(Suit.SPADES, Rank.SEVEN),
+            Card(Suit.CLUBS, Rank.NINE),
+        )
+        var state = tacticalGame()
+        val p0 = state.currentPlayer
+        state = state.copy(hands = state.hands + (p0.id to Hand(tuQuy)))
+
+        val target = BoardPosition(4, 4)
+        val next = GameEngine.applyMove(state, Move.CraftTuQuy(p0.id, tuQuy, target)).getOrThrow()
+        assertEquals(Team.BLUE, next.chips.at(target))
+        assertTrue(target in next.glazedPositions)
+
+        // Opponent cannot remove the glaze-locked chip with Rạn Men
+        val p1 = next.currentPlayer
+        val ranMen = Card(Suit.SPADES, Rank.JACK)
+        val withRanMen = next.copy(hands = next.hands + (p1.id to Hand(listOf(ranMen))))
+        val removeAttempt = GameEngine.applyMove(withRanMen, Move.Remove(p1.id, ranMen, target))
+        assertTrue(removeAttempt.isFailure)
+    }
+
+    @Test
+    fun testKilnFire_chargesNearCornerAndSpendsForKilnGlaze() {
+        var state = tacticalGame()
+        val p0 = state.currentPlayer
+        val cornerNeighbor = BoardPosition(0, 1)
+        val cardAtPos = state.board.cardAt(cornerNeighbor)!!
+        state = state.copy(hands = state.hands + (p0.id to Hand(listOf(cardAtPos))))
+
+        // Placing adjacent to a corner awards +1 kiln fire
+        val afterPlace = GameEngine.applyMove(state, Move.Place(p0.id, cardAtPos, cornerNeighbor)).getOrThrow()
+        assertEquals(1, afterPlace.kilnFireOf(Team.BLUE))
+
+        // At 3/3 kiln fire, player can spend all 3 fire to glaze-lock their chip
+        val charged = afterPlace.copy(
+            currentPlayerIndex = 0,
+            kilnFire = mapOf(Team.BLUE to GameState.MAX_KILN_FIRE)
+        )
+        val afterGlaze = GameEngine.applyMove(charged, Move.KilnGlaze(p0.id, cornerNeighbor)).getOrThrow()
+        assertEquals(0, afterGlaze.kilnFireOf(Team.BLUE))
+        assertTrue(cornerNeighbor in afterGlaze.glazedPositions)
     }
 
     // ==========================================

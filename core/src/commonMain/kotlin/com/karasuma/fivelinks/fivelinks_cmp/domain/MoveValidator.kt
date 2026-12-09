@@ -4,7 +4,8 @@ object MoveValidator {
     fun validate(move: Move, state: GameState): Result<Unit> {
         if (state.isGameOver) return Result.failure(IllegalStateException("Game is over!"))
 
-        val player = state.players.firstOrNull { it.id == move.playerId } ?: return Result.failure(IllegalStateException("Player not found!"))
+        val player = state.players.firstOrNull { it.id == move.playerId }
+            ?: return Result.failure(IllegalStateException("Player not found!"))
 
         if (player.id != state.currentPlayer.id) return Result.failure(IllegalStateException("It's not your turn"))
 
@@ -25,7 +26,11 @@ object MoveValidator {
             }
             is Move.CraftPlace -> validateCraftPlace(state, move, player)
             is Move.CraftRemove -> validateCraftRemove(state, move, player)
+            is Move.CraftTuQuy -> validateCraftTuQuy(state, move, player)
             is Move.DivineWipe -> validateDivineWipe(state, move, player)
+            is Move.KilnPlace -> validateKilnPlace(state, move, player)
+            is Move.KilnRemove -> validateKilnRemove(state, move, player)
+            is Move.KilnGlaze -> validateKilnGlaze(state, move, player)
         }
     }
 
@@ -37,15 +42,24 @@ object MoveValidator {
         if (move.card.isOneEyedJack()) return Result.failure(IllegalStateException("Cannot place a one-eyed jack"))
 
         val boardCard = state.board.cardAt(move.position)
-        if (boardCard != null && boardCard != move.card) return Result.failure(IllegalStateException("Cannot place a card that is not the same as the one on the board"))
+        if (boardCard != null && boardCard != move.card) {
+            return Result.failure(IllegalStateException("Cannot place a card that is not the same as the one on the board"))
+        }
         return Result.success(Unit)
     }
 
     private fun validateRemove(state: GameState, move: Move.Remove, player: Player): Result<Unit> {
         if (!move.card.isOneEyedJack()) return Result.failure(IllegalStateException("Remove requires a one-eyed Jack"))
-        val chipTeam = state.chips.at(move.position) ?: return Result.failure(IllegalStateException("no chip at ${move.position}"))
+        return validateRemovableOpponentChip(state, move.position, player)
+    }
+
+    private fun validateRemovableOpponentChip(state: GameState, position: BoardPosition, player: Player): Result<Unit> {
+        val chipTeam = state.chips.at(position) ?: return Result.failure(IllegalStateException("no chip at $position"))
         if (chipTeam == player.team) return Result.failure(IllegalStateException("cannot remove own team's chip"))
-        val locked = state.completedSequence.any { it.positions.contains(move.position) }
+        if (position in state.glazedPositions) {
+            return Result.failure(IllegalStateException("cannot remove a chip that is glaze-protected"))
+        }
+        val locked = state.completedSequence.any { it.positions.contains(position) }
         if (locked) return Result.failure(IllegalStateException("cannot remove a chip that is locked"))
         return Result.success(Unit)
     }
@@ -90,13 +104,28 @@ object MoveValidator {
         if (!TacticalPatterns.isSuitedConnector(move.card1, move.card2)) {
             return Result.failure(IllegalStateException("CraftRemove requires two suited connector cards"))
         }
-        val chipTeam = state.chips.at(move.position) ?: return Result.failure(IllegalStateException("no chip at ${move.position}"))
-        if (chipTeam == player.team) {
-            return Result.failure(IllegalStateException("cannot remove own team's chip"))
+        return validateRemovableOpponentChip(state, move.position, player)
+    }
+
+    private fun validateCraftTuQuy(state: GameState, move: Move.CraftTuQuy, player: Player): Result<Unit> {
+        if (!state.config.enableTacticalCrafting) {
+            return Result.failure(IllegalStateException("Tactical crafting is disabled in this game mode"))
         }
-        val locked = state.completedSequence.any { it.positions.contains(move.position) }
-        if (locked) {
-            return Result.failure(IllegalStateException("cannot remove a chip that is locked"))
+        if (move.cards.size != 4) {
+            return Result.failure(IllegalStateException("CraftTuQuy requires exactly 4 cards"))
+        }
+        val hand = state.handOf(player)
+        if (!hand.hasCards(move.cards)) {
+            return Result.failure(IllegalStateException("Player does not hold all 4 Tứ Quý cards in hand"))
+        }
+        if (!TacticalPatterns.isTuQuy(move.cards)) {
+            return Result.failure(IllegalStateException("CraftTuQuy requires 4 cards of all 4 Tứ Quý suits"))
+        }
+        if (state.board.isCorner(move.position)) {
+            return Result.failure(IllegalStateException("Cannot place on a corner"))
+        }
+        if (state.chips.at(move.position) != null) {
+            return Result.failure(IllegalStateException("Position is already occupied!"))
         }
         return Result.success(Unit)
     }
@@ -112,8 +141,50 @@ object MoveValidator {
         if (!hand.hasCards(move.cards)) {
             return Result.failure(IllegalStateException("Player does not hold all 5 cards in hand"))
         }
-        if (!TacticalPatterns.isStraightFlush(move.cards)) {
-            return Result.failure(IllegalStateException("DivineWipe requires a suited straight flush of 5 cards"))
+        if (!TacticalPatterns.isHoaBien(move.cards)) {
+            return Result.failure(IllegalStateException("DivineWipe requires 5 cards of the same Tứ Quý suit"))
+        }
+        return Result.success(Unit)
+    }
+
+    private fun validateKilnReady(state: GameState, player: Player): Result<Unit> {
+        if (!state.config.enableTacticalCrafting) {
+            return Result.failure(IllegalStateException("Kiln fire is disabled in classic mode"))
+        }
+        if (state.kilnFireOf(player.team) < GameState.MAX_KILN_FIRE) {
+            return Result.failure(IllegalStateException("Kiln fire is not full"))
+        }
+        return Result.success(Unit)
+    }
+
+    private fun validateKilnPlace(state: GameState, move: Move.KilnPlace, player: Player): Result<Unit> {
+        validateKilnReady(state, player).onFailure { return Result.failure(it) }
+        if (state.board.isCorner(move.position)) {
+            return Result.failure(IllegalStateException("Cannot place on a corner"))
+        }
+        if (state.chips.at(move.position) != null) {
+            return Result.failure(IllegalStateException("Position is already occupied!"))
+        }
+        return Result.success(Unit)
+    }
+
+    private fun validateKilnRemove(state: GameState, move: Move.KilnRemove, player: Player): Result<Unit> {
+        validateKilnReady(state, player).onFailure { return Result.failure(it) }
+        return validateRemovableOpponentChip(state, move.position, player)
+    }
+
+    private fun validateKilnGlaze(state: GameState, move: Move.KilnGlaze, player: Player): Result<Unit> {
+        validateKilnReady(state, player).onFailure { return Result.failure(it) }
+        val chipTeam = state.chips.at(move.position)
+            ?: return Result.failure(IllegalStateException("no chip at ${move.position}"))
+        if (chipTeam != player.team) {
+            return Result.failure(IllegalStateException("can only glaze own team's chip"))
+        }
+        if (move.position in state.glazedPositions) {
+            return Result.failure(IllegalStateException("chip is already glaze-protected"))
+        }
+        if (state.completedSequence.any { move.position in it.positions }) {
+            return Result.failure(IllegalStateException("chip is already locked in a sequence"))
         }
         return Result.success(Unit)
     }

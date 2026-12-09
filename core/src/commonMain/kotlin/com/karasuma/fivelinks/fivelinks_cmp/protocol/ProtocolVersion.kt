@@ -2,7 +2,7 @@ package com.karasuma.fivelinks.fivelinks_cmp.protocol
 
 object ProtocolVersion {
     const val MAJOR = 1
-    const val MINOR = 3
+    const val MINOR = 4
     const val STRING = "$MAJOR.$MINOR"
     override fun toString(): String {
         return STRING

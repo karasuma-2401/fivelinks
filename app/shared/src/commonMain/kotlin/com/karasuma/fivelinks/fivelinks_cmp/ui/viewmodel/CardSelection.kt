@@ -8,43 +8,97 @@ import com.karasuma.fivelinks.fivelinks_cmp.domain.TacticalPatterns
 import com.karasuma.fivelinks.fivelinks_cmp.domain.isOneEyedJack
 import com.karasuma.fivelinks.fivelinks_cmp.domain.isTwoEyedJack
 
-/** The cards a player has picked from their hand, and what they allow on the board. */
+/** The cards or kiln technique a player has picked, and what targets they allow on the board. */
 data class CardSelection(
     val indices: Set<Int> = emptySet(),
     val tacticalAction: TacticalAction? = null,
     val placements: Set<BoardPosition> = emptySet(),
     val snipes: Set<BoardPosition> = emptySet(),
+    val glazes: Set<BoardPosition> = emptySet(),
+    val kilnPower: KilnPower? = null,
 )
 
-/** Works out what [player] can do with the cards at [indices] of their hand. */
-fun cardSelection(state: GameState, player: Player, indices: Set<Int>): CardSelection {
-    val hand = state.handOf(player)
-    val selectedCards = indices.map { hand[it] }
-
-    var activeTactical: TacticalAction? = null
+/** Works out what [player] can do with the cards at [indices] (or an active [kilnPower]). */
+fun cardSelection(
+    state: GameState,
+    player: Player,
+    indices: Set<Int>,
+    kilnPower: KilnPower? = null,
+): CardSelection {
     val validPlacements = mutableSetOf<BoardPosition>()
     val validSnipes = mutableSetOf<BoardPosition>()
+    val validGlazes = mutableSetOf<BoardPosition>()
 
-    if (state.config.enableTacticalCrafting) {
-        when {
-            // 5 cards Straight Flush check
-            selectedCards.size == 5 && TacticalPatterns.isStraightFlush(selectedCards) -> {
-                activeTactical = TacticalAction.DivineWipe(selectedCards)
-                // Highlight all opponent chips to signal wipe target
+    // Hỏa Lực Lò Nung (3/3): overrides card selection while picking a target on the board.
+    if (kilnPower != null &&
+        state.config.enableTacticalCrafting &&
+        state.kilnFireOf(player.team) >= GameState.MAX_KILN_FIRE
+    ) {
+        when (kilnPower) {
+            KilnPower.PLACE -> {
+                for (pos in BoardPosition.all) {
+                    if (!state.board.isCorner(pos) && !state.chips.contains(pos)) {
+                        validPlacements.add(pos)
+                    }
+                }
+            }
+            KilnPower.REMOVE -> {
                 for (pos in BoardPosition.all) {
                     val chip = state.chips.at(pos)
-                    if (chip != null && chip != player.team) {
+                    if (chip != null && chip != player.team && !state.isProtected(pos)) {
                         validSnipes.add(pos)
                     }
                 }
             }
-            // 2 cards Tactical Crafting check
+            KilnPower.GLAZE -> {
+                for (pos in BoardPosition.all) {
+                    if (state.chips.at(pos) == player.team && !state.isProtected(pos)) {
+                        validGlazes.add(pos)
+                    }
+                }
+            }
+        }
+        return CardSelection(
+            indices = emptySet(),
+            tacticalAction = TacticalAction.KilnAction(kilnPower),
+            placements = validPlacements,
+            snipes = validSnipes,
+            glazes = validGlazes,
+            kilnPower = kilnPower,
+        )
+    }
+
+    val hand = state.handOf(player)
+    val selectedCards = indices.map { hand[it] }
+    var activeTactical: TacticalAction? = null
+
+    if (state.config.enableTacticalCrafting) {
+        when {
+            // 5 same-suit cards: Hỏa Biến Nhất Sắc
+            selectedCards.size == 5 && TacticalPatterns.isHoaBien(selectedCards) -> {
+                activeTactical = TacticalAction.DivineWipe(selectedCards)
+                for (pos in BoardPosition.all) {
+                    val chip = state.chips.at(pos)
+                    if (chip != null && chip != player.team && !state.isProtected(pos)) {
+                        validSnipes.add(pos)
+                    }
+                }
+            }
+            // 4 suits (Mai + Cúc + Trúc + Tùng): Tứ Quý Khai Lò
+            selectedCards.size == 4 && TacticalPatterns.isTuQuy(selectedCards) -> {
+                activeTactical = TacticalAction.TuQuyCraft(selectedCards)
+                for (pos in BoardPosition.all) {
+                    if (!state.board.isCorner(pos) && !state.chips.contains(pos)) {
+                        validPlacements.add(pos)
+                    }
+                }
+            }
+            // 2 cards: Hợp Đôi or Liền Mạch
             selectedCards.size == 2 -> {
                 val c1 = selectedCards[0]
                 val c2 = selectedCards[1]
                 if (TacticalPatterns.isPair(c1, c2)) {
                     activeTactical = TacticalAction.PairWild(c1, c2)
-                    // Wild Place: all open non-corner cells
                     for (pos in BoardPosition.all) {
                         if (!state.board.isCorner(pos) && !state.chips.contains(pos)) {
                             validPlacements.add(pos)
@@ -52,11 +106,9 @@ fun cardSelection(state: GameState, player: Player, indices: Set<Int>): CardSele
                     }
                 } else if (TacticalPatterns.isSuitedConnector(c1, c2)) {
                     activeTactical = TacticalAction.ConnectorSnipe(c1, c2)
-                    // Wild Snipe: all opponent chips not locked in sequence
                     for (pos in BoardPosition.all) {
                         val chip = state.chips.at(pos)
-                        val isLocked = state.completedSequence.any { pos in it.positions }
-                        if (chip != null && chip != player.team && !isLocked) {
+                        if (chip != null && chip != player.team && !state.isProtected(pos)) {
                             validSnipes.add(pos)
                         }
                     }
@@ -79,8 +131,7 @@ fun cardSelection(state: GameState, player: Player, indices: Set<Int>): CardSele
             card.isOneEyedJack() -> {
                 for (pos in BoardPosition.all) {
                     val chip = state.chips.at(pos)
-                    val isLocked = state.completedSequence.any { pos in it.positions }
-                    if (chip != null && chip != player.team && !isLocked) {
+                    if (chip != null && chip != player.team && !state.isProtected(pos)) {
                         validSnipes.add(pos)
                     }
                 }
@@ -92,7 +143,14 @@ fun cardSelection(state: GameState, player: Player, indices: Set<Int>): CardSele
         }
     }
 
-    return CardSelection(indices, activeTactical, validPlacements, validSnipes)
+    return CardSelection(
+        indices = indices,
+        tacticalAction = activeTactical,
+        placements = validPlacements,
+        snipes = validSnipes,
+        glazes = validGlazes,
+        kilnPower = null,
+    )
 }
 
 /** The move a tap on [position] makes with [selection], or null when the tap does nothing. */
@@ -102,19 +160,26 @@ fun moveForTap(state: GameState, player: Player, selection: CardSelection, posit
     val hand = state.handOf(player)
 
     return when {
-        // Tactical: Pair Wild Place
+        tactical is TacticalAction.KilnAction -> when (tactical.power) {
+            KilnPower.PLACE -> if (position in selection.placements) Move.KilnPlace(player.id, position) else null
+            KilnPower.REMOVE -> if (position in selection.snipes) Move.KilnRemove(player.id, position) else null
+            KilnPower.GLAZE -> if (position in selection.glazes) Move.KilnGlaze(player.id, position) else null
+        }
+        tactical is TacticalAction.TuQuyCraft -> {
+            if (position in selection.placements) {
+                Move.CraftTuQuy(player.id, tactical.cards, position)
+            } else null
+        }
         tactical is TacticalAction.PairWild -> {
             if (position in selection.placements) {
                 Move.CraftPlace(player.id, tactical.card1, tactical.card2, position)
             } else null
         }
-        // Tactical: Connector Snipe Remove
         tactical is TacticalAction.ConnectorSnipe -> {
             if (position in selection.snipes) {
                 Move.CraftRemove(player.id, tactical.card1, tactical.card2, position)
             } else null
         }
-        // Classic: Single Card Move
         selectedIndices.size == 1 -> {
             val card = hand[selectedIndices.first()]
             when {

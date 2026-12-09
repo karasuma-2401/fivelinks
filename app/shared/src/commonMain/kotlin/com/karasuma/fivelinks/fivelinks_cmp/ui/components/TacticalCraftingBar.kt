@@ -12,6 +12,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,14 +43,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.karasuma.fivelinks.fivelinks_cmp.domain.Card
+import com.karasuma.fivelinks.fivelinks_cmp.domain.ceramicOrder
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauBase
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.PureWhite
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiLuc
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.VanhNauSoCoLa
+import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.KilnPower
 import com.karasuma.fivelinks.fivelinks_cmp.ui.viewmodel.TacticalAction
 import fivelinks_cmp.app.shared.generated.resources.Res
 import fivelinks_cmp.app.shared.generated.resources.art_phong_but
@@ -60,10 +67,9 @@ private val MiniCardWidth = 26.dp
 fun TacticalCraftingBar(
     tacticalAction: TacticalAction?,
     onTriggerDivineWipe: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSelectKilnPower: (KilnPower?) -> Unit = {},
 ) {
-    // Use GPU-friendly fade + slide/scale without per-frame SizeTransform layout passes
-    // so the 10x10 board never shifts or re-measures when selecting/deselecting cards.
     AnimatedContent(
         targetState = tacticalAction,
         contentKey = { action -> action?.let { it::class } },
@@ -76,7 +82,11 @@ fun TacticalCraftingBar(
         if (action == null) {
             Spacer(modifier = Modifier.fillMaxWidth())
         } else {
-            TacticalCard(action = action, onTriggerDivineWipe = onTriggerDivineWipe)
+            TacticalCard(
+                action = action,
+                onTriggerDivineWipe = onTriggerDivineWipe,
+                onSelectKilnPower = onSelectKilnPower,
+            )
         }
     }
 }
@@ -84,7 +94,8 @@ fun TacticalCraftingBar(
 @Composable
 private fun TacticalCard(
     action: TacticalAction,
-    onTriggerDivineWipe: () -> Unit
+    onTriggerDivineWipe: () -> Unit,
+    onSelectKilnPower: (KilnPower?) -> Unit,
 ) {
     val shape = RoundedCornerShape(18.dp)
     val isNight = FiveLinksTheme.colors.isNight
@@ -92,7 +103,9 @@ private fun TacticalCard(
     val accentRim = when (action) {
         is TacticalAction.PairWild -> CobaltMid.copy(alpha = 0.45f)
         is TacticalAction.ConnectorSnipe -> TamThaiSon.copy(alpha = 0.45f)
+        is TacticalAction.TuQuyCraft -> GoldAccent.copy(alpha = 0.65f)
         is TacticalAction.DivineWipe -> TamThaiSon.copy(alpha = 0.65f)
+        is TacticalAction.KilnAction -> GoldAccent.copy(alpha = 0.65f)
     }
 
     Column(
@@ -105,12 +118,21 @@ private fun TacticalCard(
             .border(1.1.dp, if (isNight) MaterialTheme.colorScheme.outline else accentRim, shape)
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
+        if (action is TacticalAction.KilnAction) {
+            KilnPowerSelectorContent(
+                activePower = action.power,
+                onSelect = onSelectKilnPower,
+            )
+            return@Column
+        }
+
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // The "recipe": the selected Tứ Quý tiles and the Chu Đậu power tile they fuse into.
             when (action) {
                 is TacticalAction.PairWild -> CraftRecipe(listOf(action.card1, action.card2), isWild = true)
                 is TacticalAction.ConnectorSnipe -> CraftRecipe(listOf(action.card1, action.card2), isWild = false)
-                is TacticalAction.DivineWipe -> CardStack(action.cards.sortedBy { it.rank.value }, step = 20.dp)
+                is TacticalAction.TuQuyCraft -> CardStack(action.cards.sortedBy { it.suit.ordinal }, step = 18.dp)
+                is TacticalAction.DivineWipe -> CardStack(action.cards.sortedBy { it.rank.ceramicOrder ?: 99 }, step = 18.dp)
+                is TacticalAction.KilnAction -> Unit
             }
 
             Spacer(modifier = Modifier.width(14.dp))
@@ -118,7 +140,9 @@ private fun TacticalCard(
             val (title, subtitle) = when (action) {
                 is TacticalAction.PairWild -> "Phối Men · Hợp đôi" to "Chạm ô trống để Phóng Bút điểm men"
                 is TacticalAction.ConnectorSnipe -> "Phối Men · Liền mạch" to "Chạm quân đối thủ để Rạn Men gỡ quân"
-                is TacticalAction.DivineWipe -> "Hỏa Biến Lò Nung" to "Quét sạch toàn bộ quân đối thủ trên đĩa"
+                is TacticalAction.TuQuyCraft -> "Tứ Quý Khai Lò" to "Chạm ô trống để đặt 1 quân & Tráng Men Khóa"
+                is TacticalAction.DivineWipe -> "Hỏa Biến Nhất Sắc" to "Quét sạch mọi quân chưa khóa của đối thủ"
+                is TacticalAction.KilnAction -> "" to ""
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -140,7 +164,6 @@ private fun TacticalCard(
             }
         }
 
-        // The legendary Hỏa Biến trigger uses the sculpted Chu Đậu Bổ Ô cartouche button.
         if (action is TacticalAction.DivineWipe) {
             Spacer(modifier = Modifier.height(10.dp))
             BoOCartoucheButton(
@@ -152,6 +175,107 @@ private fun TacticalCard(
     }
 }
 
+@Composable
+private fun KilnPowerSelectorContent(
+    activePower: KilnPower,
+    onSelect: (KilnPower?) -> Unit,
+) {
+    val hint = when (activePower) {
+        KilnPower.PLACE -> "Chạm ô trống bất kỳ để Điểm Men tự do (tiêu 3/3 lửa)"
+        KilnPower.REMOVE -> "Chạm quân chưa khóa của đối thủ để Rạn Men (tiêu 3/3 lửa)"
+        KilnPower.GLAZE -> "Chạm quân của bạn để Tráng Men Khóa vĩnh viễn (tiêu 3/3 lửa)"
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LineIconView(icon = LineIcon.KilnFlame, color = GoldAccent, modifier = Modifier.size(16.dp))
+                Text(
+                    text = "Kỹ Nghệ Lò Gốm (3/3)",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            Text(
+                text = "Đóng",
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable { onSelect(null) }
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            KilnChip(
+                label = "Điểm Men",
+                selected = activePower == KilnPower.PLACE,
+                accent = CobaltMid,
+                onClick = { onSelect(KilnPower.PLACE) },
+                modifier = Modifier.weight(1f),
+            )
+            KilnChip(
+                label = "Rạn Men",
+                selected = activePower == KilnPower.REMOVE,
+                accent = TamThaiSon,
+                onClick = { onSelect(KilnPower.REMOVE) },
+                modifier = Modifier.weight(1f),
+            )
+            KilnChip(
+                label = "Tráng Men",
+                selected = activePower == KilnPower.GLAZE,
+                accent = TamThaiLuc,
+                onClick = { onSelect(KilnPower.GLAZE) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Text(
+            text = hint,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun KilnChip(
+    label: String,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val bg = if (selected) accent else accent.copy(alpha = 0.12f)
+    val fg = if (selected) MenTroTrauLight else accent
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(bg)
+            .border(1.dp, accent.copy(alpha = if (selected) 0.9f else 0.4f), RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp, horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = fg,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
 /** Two Tứ Quý tiles → the Chu Đậu Phóng Bút / Rạn Men ceramic power tile they fuse into. */
 @Composable
 private fun CraftRecipe(cards: List<Card>, isWild: Boolean) {
@@ -159,7 +283,6 @@ private fun CraftRecipe(cards: List<Card>, isWild: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // Side by side so both ranks stay readable.
         CardStack(cards, step = MiniCardWidth + 3.dp)
         LineIconView(
             icon = LineIcon.ArrowRight,
@@ -190,7 +313,6 @@ private fun CardStack(cards: List<Card>, step: Dp) {
     }
 }
 
-/** Mini Chu Đậu Phóng Bút / Rạn Men porcelain tile preview replacing the legacy Western "J" card. */
 @Composable
 private fun CraftedPowerTile(isWild: Boolean) {
     val shape = RoundedCornerShape(MiniCardWidth * 0.22f)

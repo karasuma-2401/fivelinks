@@ -242,6 +242,7 @@ fun GameScreen(
                                 gameState = gameState,
                                 validPlacementPositions = uiState.validPlacementPositions,
                                 validSnipePositions = uiState.validSnipePositions,
+                                validGlazePositions = uiState.validGlazePositions,
                                 hoveredPosition = hoveredDropPosition,
                                 onBoardPositioned = { rect -> if (boardBounds != rect) boardBounds = rect },
                                 onCellClick = { pos -> controller.onCellClick(pos) }
@@ -288,12 +289,13 @@ fun GameScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(96.dp),
+                                    .height(112.dp),
                                 contentAlignment = Alignment.BottomCenter
                             ) {
                                 TacticalCraftingBar(
                                     tacticalAction = uiState.activeTacticalAction,
-                                    onTriggerDivineWipe = { controller.triggerDivineWipe() }
+                                    onTriggerDivineWipe = { controller.triggerDivineWipe() },
+                                    onSelectKilnPower = { power -> controller.selectKilnPower(power) }
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
@@ -306,6 +308,8 @@ fun GameScreen(
                                 onCardClick = { index -> controller.onCardClick(index) },
                                 onSwapDeadCard = { index -> controller.swapDeadCard(index) },
                                 onReorderHand = { from, to -> controller.reorderHand(from, to) },
+                                activeKilnPower = uiState.activeKilnPower,
+                                onSelectKilnPower = { power -> controller.selectKilnPower(power) },
                                 onCardDragHover = { _, globalOffset ->
                                     if (boardBounds.contains(globalOffset) && boardBounds.width > 0f) {
                                         val cellW = boardBounds.width / 10f
@@ -375,6 +379,7 @@ fun GameScreen(
                             gameState = gameState,
                             validPlacementPositions = uiState.validPlacementPositions,
                             validSnipePositions = uiState.validSnipePositions,
+                            validGlazePositions = uiState.validGlazePositions,
                             hoveredPosition = hoveredDropPosition,
                             onBoardPositioned = { rect -> if (boardBounds != rect) boardBounds = rect },
                             onCellClick = { pos -> controller.onCellClick(pos) },
@@ -412,6 +417,7 @@ fun GameScreen(
                         TacticalCraftingBar(
                             tacticalAction = uiState.activeTacticalAction,
                             onTriggerDivineWipe = { controller.triggerDivineWipe() },
+                            onSelectKilnPower = { power -> controller.selectKilnPower(power) },
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .offset(y = 20.dp)
@@ -427,6 +433,8 @@ fun GameScreen(
                         onCardClick = { index -> controller.onCardClick(index) },
                         onSwapDeadCard = { index -> controller.swapDeadCard(index) },
                         onReorderHand = { from, to -> controller.reorderHand(from, to) },
+                        activeKilnPower = uiState.activeKilnPower,
+                        onSelectKilnPower = { power -> controller.selectKilnPower(power) },
                         onCardDragHover = { _, globalOffset ->
                             if (boardBounds.contains(globalOffset) && boardBounds.width > 0f) {
                                 val cellW = boardBounds.width / 10f

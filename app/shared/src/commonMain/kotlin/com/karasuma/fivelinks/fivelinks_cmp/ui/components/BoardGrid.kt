@@ -122,6 +122,7 @@ fun BoardGrid(
     validSnipePositions: Set<BoardPosition>,
     onCellClick: (BoardPosition) -> Unit,
     modifier: Modifier = Modifier,
+    validGlazePositions: Set<BoardPosition> = emptySet(),
     guidedPosition: BoardPosition? = null,
     guidedLabel: String? = null,
     hoveredPosition: BoardPosition? = null,
@@ -132,12 +133,16 @@ fun BoardGrid(
     val lastMovePos: BoardPosition? = when (val lm = gameState.lastMove) {
         is Move.Place -> lm.position
         is Move.CraftPlace -> lm.position
+        is Move.CraftTuQuy -> lm.position
         is Move.Remove -> lm.position
         is Move.CraftRemove -> lm.position
+        is Move.KilnPlace -> lm.position
+        is Move.KilnRemove -> lm.position
+        is Move.KilnGlaze -> lm.position
         else -> null
     }
-    // While a card is selected everything that is not a legal target is dimmed.
-    val hasTargets = validPlacementPositions.isNotEmpty() || validSnipePositions.isNotEmpty()
+    // While a card or kiln power is selected everything that is not a legal target is dimmed.
+    val hasTargets = validPlacementPositions.isNotEmpty() || validSnipePositions.isNotEmpty() || validGlazePositions.isNotEmpty()
     val reduceMotion = LocalReduceMotion.current
     val needsPulse = hasTargets || gameState.completedSequence.isNotEmpty() || lastMovePos != null
 
@@ -183,8 +188,8 @@ fun BoardGrid(
 
         // Play sound cues for state changes
         when (move) {
-            is Move.Place, is Move.CraftPlace -> soundController.playChipPlace()
-            is Move.Remove, is Move.CraftRemove -> soundController.playChipSnipe()
+            is Move.Place, is Move.CraftPlace, is Move.CraftTuQuy, is Move.KilnPlace, is Move.KilnGlaze -> soundController.playChipPlace()
+            is Move.Remove, is Move.CraftRemove, is Move.KilnRemove -> soundController.playChipSnipe()
             is Move.DivineWipe -> soundController.playDivineWipe()
             else -> Unit
         }
@@ -197,6 +202,7 @@ fun BoardGrid(
         val flightData: Pair<Card, BoardPosition>? = if (reduceMotion) null else when (move) {
             is Move.Place -> move.card to move.position
             is Move.CraftPlace -> move.card1 to move.position
+            is Move.CraftTuQuy -> move.cards.first() to move.position
             else -> null
         }
         if (flightData != null) {
@@ -224,12 +230,12 @@ fun BoardGrid(
         // 4 Distinct Hand-Carved Ceramic Kiln Seals for signature moments
         val ceremonySeal = when {
             completedNewSeq -> CeremonySealKind.KET_MACH
-            move is Move.CraftPlace || move is Move.CraftRemove -> CeremonySealKind.PHOI_MEN
-            move is Move.Remove -> CeremonySealKind.RAN_MEN
-            move is Move.Place && move.card.isTwoEyedJack() -> CeremonySealKind.PHONG_BUT
+            move is Move.CraftPlace || move is Move.CraftRemove || move is Move.CraftTuQuy -> CeremonySealKind.PHOI_MEN
+            move is Move.Remove || move is Move.KilnRemove -> CeremonySealKind.RAN_MEN
+            (move is Move.Place && move.card.isTwoEyedJack()) || move is Move.KilnPlace || move is Move.KilnGlaze -> CeremonySealKind.PHONG_BUT
             else -> null
         }
-        val hasMalletStrike = move is Move.Remove || move is Move.CraftRemove
+        val hasMalletStrike = move is Move.Remove || move is Move.CraftRemove || move is Move.KilnRemove
         if (ceremonySeal != null) {
             scope.launch {
                 sealKind.value = ceremonySeal
@@ -245,13 +251,14 @@ fun BoardGrid(
             }
         }
 
-        if (move !is Move.Remove && move !is Move.CraftRemove && move !is Move.DivineWipe) return@LaunchedEffect
+        if (move !is Move.Remove && move !is Move.CraftRemove && move !is Move.KilnRemove && move !is Move.DivineWipe) return@LaunchedEffect
 
         val isWipe = move is Move.DivineWipe
         val gone = before.chips.chips.filterKeys { it !in gameState.chips.chips }
         val snipeTarget = when (move) {
             is Move.Remove -> move.position
             is Move.CraftRemove -> move.position
+            is Move.KilnRemove -> move.position
             else -> null
         }
         // Launched outside this effect so the next move cannot cut the animation short.
@@ -381,6 +388,7 @@ fun BoardGrid(
                             val isCorner = gameState.board.isCorner(pos)
                             val isValidPlacement = pos in validPlacementPositions
                             val isValidSnipe = pos in validSnipePositions
+                            val isValidGlaze = pos in validGlazePositions
 
                             BoardCell(
                                 card = if (isCorner) null else gameState.board.cardAt(pos),
@@ -388,16 +396,18 @@ fun BoardGrid(
                                 isCorner = isCorner,
                                 isValidPlacement = isValidPlacement,
                                 isValidSnipeTarget = isValidSnipe,
-                                isDimmed = hasTargets && !isValidPlacement && !isValidSnipe,
+                                isValidGlazeTarget = isValidGlaze,
+                                isDimmed = hasTargets && !isValidPlacement && !isValidSnipe && !isValidGlaze,
                                 isLastMove = pos == lastMovePos,
                                 isLockedSequence = pos in lockedPositions,
+                                isGlazed = pos in gameState.glazedPositions,
                                 cellSize = cellSize,
                                 pulse = pulse,
                                 isHoveredDrop = pos == hoveredPosition,
                                 interactive = interactive,
                                 animateChipIn = playMoveEffects,
                                 onClick = {
-                                    if (isValidPlacement || isValidSnipe) {
+                                    if (isValidPlacement || isValidSnipe || isValidGlaze) {
                                         if (vibrationEnabled) {
                                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                         }

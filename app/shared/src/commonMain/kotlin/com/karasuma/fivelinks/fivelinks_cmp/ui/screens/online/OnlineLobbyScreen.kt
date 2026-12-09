@@ -293,7 +293,7 @@ private fun RoomPicker(session: OnlineSession, busy: Boolean, supportsAlliance: 
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Chế độ chiến thuật", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        "Phối Men & Hỏa Biến",
+                        "Phối Men · Tứ Quý · Hỏa Lực Lò Nung",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -309,21 +309,6 @@ private fun RoomPicker(session: OnlineSession, busy: Boolean, supportsAlliance: 
                 enabled = !busy,
                 onClick = { session.createRoom(settings) },
             )
-        }
-        if (supportsAlliance) {
-            if (supportsSpectators) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Cho phép người có mã phòng xem", Modifier.weight(1f))
-                    Switch(checked = allowSpectators, onCheckedChange = { allowSpectators = it }, enabled = !busy)
-                }
-            }
-            TextButton(
-                onClick = { session.createRoom(RoomSettings(
-                    alliance = true, allowSpectators = supportsSpectators && allowSpectators,
-                )) },
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("TẠO PHÒNG LIÊN MINH 2V2") }
         }
     }
 
@@ -349,13 +334,6 @@ private fun RoomPicker(session: OnlineSession, busy: Boolean, supportsAlliance: 
             enabled = roomCode.isNotBlank() && !busy,
             onClick = { session.joinRoom(roomCode) },
         )
-        if (supportsSpectators) {
-            TextButton(
-                onClick = { session.watchRoom(roomCode) },
-                enabled = roomCode.isNotBlank() && !busy,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("XEM TRẬN 2V2") }
-        }
     }
 }
 

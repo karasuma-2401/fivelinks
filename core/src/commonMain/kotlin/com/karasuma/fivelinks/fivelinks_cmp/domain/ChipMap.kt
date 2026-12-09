@@ -18,5 +18,8 @@ data class ChipMap(val chips: Map<Int, Team> = emptyMap()) {
 
     fun keepOnlyTeam(team: Team): ChipMap = ChipMap(chips.filterValues { it == team })
 
+    fun filterPositions(predicate: (BoardPosition, Team) -> Boolean): ChipMap =
+        ChipMap(chips.filter { (flat, team) -> predicate(BoardPosition.fromFlatIndex(flat), team) })
+
     val size: Int get() = chips.size
 }

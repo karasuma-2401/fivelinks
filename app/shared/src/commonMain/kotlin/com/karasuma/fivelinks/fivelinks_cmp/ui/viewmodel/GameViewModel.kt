@@ -110,15 +110,37 @@ class GameViewModel(
         recalculateHighlights(newSelection)
     }
 
-    private fun recalculateHighlights(selectedIndices: Set<Int>) {
-        val state = _uiState.value.gameState
-        val selection = cardSelection(state, state.currentPlayer, selectedIndices)
+    override fun selectKilnPower(power: KilnPower?) {
+        val current = _uiState.value
+        if (current.isAiThinking || current.isPassingTurn || current.isGameOver) return
+        val currentPlayer = current.gameState.currentPlayer
+        if (currentPlayer.isAi) return
+        val nextPower = if (power == current.activeKilnPower) null else power
+        val selection = cardSelection(current.gameState, currentPlayer, emptySet(), nextPower)
         _uiState.update {
             it.copy(
                 selectedCardIndices = selection.indices,
                 activeTacticalAction = selection.tacticalAction,
+                activeKilnPower = selection.kilnPower,
                 validPlacementPositions = selection.placements,
                 validSnipePositions = selection.snipes,
+                validGlazePositions = selection.glazes,
+                errorMessage = null,
+            )
+        }
+    }
+
+    private fun recalculateHighlights(selectedIndices: Set<Int>) {
+        val state = _uiState.value.gameState
+        val selection = cardSelection(state, state.currentPlayer, selectedIndices, kilnPower = null)
+        _uiState.update {
+            it.copy(
+                selectedCardIndices = selection.indices,
+                activeTacticalAction = selection.tacticalAction,
+                activeKilnPower = null,
+                validPlacementPositions = selection.placements,
+                validSnipePositions = selection.snipes,
+                validGlazePositions = selection.glazes,
                 errorMessage = null
             )
         }
@@ -208,8 +230,10 @@ class GameViewModel(
                     gameState = nextState,
                     selectedCardIndices = emptySet(),
                     activeTacticalAction = null,
+                    activeKilnPower = null,
                     validPlacementPositions = emptySet(),
                     validSnipePositions = emptySet(),
+                    validGlazePositions = emptySet(),
                     errorMessage = null,
                     isGameOver = nextState.isGameOver
                 )
@@ -286,8 +310,10 @@ class GameViewModel(
                         gameState = nextState,
                         selectedCardIndices = emptySet(),
                         activeTacticalAction = null,
+                        activeKilnPower = null,
                         validPlacementPositions = emptySet(),
                         validSnipePositions = emptySet(),
+                        validGlazePositions = emptySet(),
                         isAiThinking = false,
                         isGameOver = nextState.isGameOver,
                     )

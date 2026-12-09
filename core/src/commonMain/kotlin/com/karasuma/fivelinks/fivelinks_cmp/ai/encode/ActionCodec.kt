@@ -19,20 +19,21 @@ class ActionCodec (
     /** The current neural policy was trained only on Classic actions. */
     fun supports(move: Move): Boolean = when (move) {
         is Move.Place, is Move.Remove, is Move.SwapDeadCard -> true
-        is Move.CraftPlace, is Move.CraftRemove, is Move.DivineWipe -> false
+        is Move.CraftPlace, is Move.CraftRemove, is Move.CraftTuQuy, is Move.DivineWipe,
+        is Move.KilnPlace, is Move.KilnRemove, is Move.KilnGlaze -> false
     }
 
     /** Null lets callers deliberately use another prior for Tactical-only actions. */
     fun encodeOrNull(move: Move): Int? = if (supports(move)) encode(move) else null
 
     fun encode(move: Move): Int {
-         val ci = cardIndex.getValue(move.card)
         return when (move) {
-            is Move.Place -> ci * 100 + move.position.flatIndex
-            is Move.Remove -> placeSize + ci * 100 + move.position.flatIndex
-            is Move.SwapDeadCard -> placeSize + removeSize + ci
-            is Move.CraftPlace, is Move.CraftRemove, is Move.DivineWipe ->
-                throw UnsupportedOperationException("Crafting moves are not supported in classic Neural ActionCodec")
+            is Move.Place -> cardIndex.getValue(move.card) * 100 + move.position.flatIndex
+            is Move.Remove -> placeSize + cardIndex.getValue(move.card) * 100 + move.position.flatIndex
+            is Move.SwapDeadCard -> placeSize + removeSize + cardIndex.getValue(move.card)
+            is Move.CraftPlace, is Move.CraftRemove, is Move.CraftTuQuy, is Move.DivineWipe,
+            is Move.KilnPlace, is Move.KilnRemove, is Move.KilnGlaze ->
+                throw UnsupportedOperationException("Crafting and kiln moves are not supported in classic Neural ActionCodec")
         }
     }
     fun legalMask (state: GameState, playerId: PlayerId): BooleanArray {

@@ -53,6 +53,7 @@ fun ChipView(
     modifier: Modifier = Modifier,
     isLastMove: Boolean = false,
     isLockedSequence: Boolean = false,
+    isGlazed: Boolean = false,
     pulse: State<Float>? = null,
     animateIn: Boolean = true
 ) {
@@ -112,6 +113,35 @@ fun ChipView(
             radius = radius,
             lockedShimmer = if (isLockedSequence) shimmer else -1f
         )
+
+        // Tráng Men Khóa: lustrous kiln-gold protective ring + 4 cardinal ceramic diamonds
+        if (isGlazed) {
+            val glazeGold = Color(0xFFE7B657)
+            val ringR = radius * 0.98f
+            drawCircle(
+                color = glazeGold.copy(alpha = 0.88f),
+                radius = ringR,
+                center = center,
+                style = Stroke(width = (radius * 0.14f).coerceAtLeast(1.4f))
+            )
+            drawCircle(
+                color = MenTroTrauLight.copy(alpha = 0.65f),
+                radius = ringR * 0.87f,
+                center = center,
+                style = Stroke(width = (radius * 0.055f).coerceAtLeast(0.8f))
+            )
+            val studR = (radius * 0.11f).coerceAtLeast(1.3f)
+            val offsets = listOf(
+                Offset(0f, -ringR),
+                Offset(ringR, 0f),
+                Offset(0f, ringR),
+                Offset(-ringR, 0f)
+            )
+            offsets.forEach { d ->
+                drawCircle(color = glazeGold, radius = studR, center = center + d)
+                drawCircle(color = Color.White.copy(alpha = 0.8f), radius = studR * 0.45f, center = center + d)
+            }
+        }
     }
 }
 

@@ -73,11 +73,11 @@ fun RulesDialog(
         ) {
             RuleSection(
                 number = "01",
-                title = "Họa Men Kết Mạch",
+                title = "Thập Nhị Mẫu Gốm",
                 subtitle = "PHÔI ĐĨA SỨ 10×10"
             ) {
                 RuleItem(
-                    text = "Phôi đĩa 10×10 gồm 96 ô Tứ Quý (2–10, P Phượng, L Long, Ấ Ấn) và 4 góc Hoa Cúc tự do."
+                    text = "Phôi đĩa 10×10 gồm 96 ô thuộc 4 bộ Tứ Quý (Hoa Mai · Hoa Cúc · Lá Trúc · Tán Tùng) đánh số liên hoàn 1 → 12: 1 (Độc Bản), 2–10, 11 (Trân Phẩm), 12 (Kiệt Tác) và 4 góc Hoa Cúc tự do."
                 )
                 RuleItem(
                     text = "Nối 5 quân thẳng hàng (ngang, dọc, chéo) để Kết Mạch Ngũ Liên."
@@ -86,15 +86,15 @@ fun RulesDialog(
                     tag = "PHÓNG BÚT",
                     sealDrawable = Res.drawable.seal_phong_but,
                     tagColor = TeamBlue,
-                    title = "Điểm men tự do",
-                    text = "Đặt 1 quân vào bất kỳ ô trống nào."
+                    title = "Thẻ kỹ nghệ điểm men tự do",
+                    text = "Đặt 1 quân vào bất kỳ ô trống nào (độc lập ngoài vòng số 1–12)."
                 )
                 RuleItem(
                     tag = "RẠN MEN",
                     sealDrawable = Res.drawable.seal_ran_men,
                     tagColor = TamThaiSon,
-                    title = "Gỡ quân đối thủ",
-                    text = "Vung búa gốm gỡ 1 quân chưa khóa của đối thủ."
+                    title = "Thẻ kỹ nghệ gỡ quân đối thủ",
+                    text = "Vung búa gốm gỡ 1 quân chưa khóa và chưa Tráng Men Khóa của đối thủ."
                 )
                 RuleItem(
                     text = "Đổi thẻ khóa: Chọn thẻ hết ô trống trên đĩa để rút thẻ mới."
@@ -105,7 +105,7 @@ fun RulesDialog(
 
             RuleSection(
                 number = "02",
-                title = "Phối Men Hỏa Biến",
+                title = "Phối Men Tứ Quý",
                 subtitle = "CHẾ ĐỘ CHIẾN THUẬT"
             ) {
                 RuleItem(
@@ -119,22 +119,41 @@ fun RulesDialog(
                     tag = "LIỀN MẠCH",
                     sealDrawable = Res.drawable.seal_ran_men,
                     tagColor = TamThaiSon,
-                    title = "2 thẻ liền bậc cùng bộ",
-                    text = "Gỡ 1 quân chưa khóa bằng hai thẻ liền bậc cùng bộ. Cuối dãy là 10 → thẻ quyền năng → P → L → Ấ. Ấ cũng nối với 2."
+                    title = "2 thẻ liền bậc cùng bộ Tứ Quý",
+                    text = "Vòng bậc khép kín không khuyết số: 1 (Độc Bản) → 2 … 10 → 11 (Trân) → 12 (Kiệt) → nối vòng lại 1. Ghép 2 thẻ liền kề cùng bộ để gỡ 1 quân chưa khóa."
                 )
                 RuleItem(
-                    tag = "HỎA BIẾN",
-                    tagIcon = LineIcon.KilnFlame,
-                    tagColor = GoldAccent,
-                    title = "5 thẻ liền mạch cùng bộ",
-                    text = "Quét sạch mọi quân đối thủ, kể cả mạch đã khóa!"
-                )
-                RuleItem(
-                    tag = "KHÓA MẠCH",
+                    tag = "TỨ QUÝ KHAI LÒ",
                     sealDrawable = Res.drawable.seal_trien_son,
                     tagColor = TamThaiLuc,
-                    title = "Nung khóa mạch Ngũ Liên",
-                    text = "Mạch 5 quân đã kết ánh ngọc chín, bất tử trước Rạn Men."
+                    title = "4 thẻ đủ 4 mùa Mai · Cúc · Trúc · Tùng",
+                    text = "Đặt 1 quân tự do và tự động Tráng Men Khóa (viền vàng bảo hộ, bất tử trước Rạn Men & Hỏa Biến)."
+                )
+                RuleItem(
+                    tag = "HỎA BIẾN NHẤT SẮC",
+                    tagIcon = LineIcon.KilnFlame,
+                    tagColor = GoldAccent,
+                    title = "5 thẻ cùng một bộ Tứ Quý",
+                    text = "Quét sạch mọi quân chưa khóa của đối thủ trên đĩa (mạch Ngũ Liên và quân đã Tráng Men Khóa vẫn được bảo vệ)."
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            RuleSection(
+                number = "03",
+                title = "Hỏa Lực Lò Nung",
+                subtitle = "KỸ NGHỆ LÒ GỐM (0/3)"
+            ) {
+                RuleItem(
+                    text = "Tích +1 Hỏa Lực (tối đa 3/3) mỗi khi bạn đặt quân cạnh 4 góc Hoa Cúc, chặn mạch từ 2 quân đối thủ trở lên, hoặc dùng Rạn Men gỡ quân đối thủ."
+                )
+                RuleItem(
+                    tag = "KỸ NGHỆ 3/3",
+                    tagIcon = LineIcon.KilnFlame,
+                    tagColor = GoldAccent,
+                    title = "Tiêu 3 Hỏa Lực thay cho đánh thẻ",
+                    text = "Chạm biểu tượng Lò 3/3 cạnh tên bạn để chọn 1 trong 3: Điểm Men tự do · Rạn Men gỡ quân · Tráng Men Khóa vĩnh viễn 1 quân của mình."
                 )
             }
         }
