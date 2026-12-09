@@ -2,5 +2,20 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "true",
   "buildCommand": "bash scripts/vercel-build.sh",
-  "outputDirectory": "app/webApp/build/dist/js/productionExecutable"
+  "outputDirectory": "app/webApp/build/dist/js/productionExecutable",
+  "headers": [
+    {
+      "source": "/(.*)\\.wasm",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/wasm"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ]
 }

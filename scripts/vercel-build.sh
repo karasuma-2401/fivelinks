@@ -21,6 +21,7 @@ fi
 
 export JAVA_HOME="${JDK_DIR}"
 export PATH="${JAVA_HOME}/bin:${PATH}"
+export NODE_OPTIONS="--max-old-space-size=3584"
 
 if [ -n "${VERCEL_GIT_COMMIT_SHA:-}" ] && [ -z "${GITHUB_SHA:-}" ]; then
   export GITHUB_SHA="${VERCEL_GIT_COMMIT_SHA}"
@@ -34,8 +35,8 @@ chmod +x ./gradlew
   --no-daemon \
   --max-workers=2 \
   --console=plain \
-  -Dorg.gradle.jvmargs="-Xmx2560m -Dfile.encoding=UTF-8" \
-  -Dkotlin.daemon.jvmargs="-Xmx2048m"
+  -Dorg.gradle.jvmargs="-Xmx3072m -Dfile.encoding=UTF-8" \
+  -Dkotlin.compiler.execution.strategy=in-process
 
 OUT_DIR="app/webApp/build/dist/js/productionExecutable"
 test -f "${OUT_DIR}/index.html"
