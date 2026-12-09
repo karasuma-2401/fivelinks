@@ -89,14 +89,23 @@ internal fun AllianceSpectatorScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "Khán đài phòng ${snapshot.roomCode}",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = ChuDauCalligraphyFont,
+                Column {
+                    Text(
+                        text = "Khán đài",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = ChuDauCalligraphyFont,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = "PHÒNG ${snapshot.roomCode}",
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                    ),
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
+                        letterSpacing = 1.6.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 TextButton(onClick = onLeave) { Text("Rời khán đài") }
             }
             if (connection !is ConnectionState.Connected) {

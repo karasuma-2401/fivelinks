@@ -125,8 +125,8 @@ internal fun OnlineAllianceScreen(state: OnlineState, session: OnlineSession, on
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 AllianceTopHeading(
-                    title = "Liên Minh · ${snapshot.roomCode}",
-                    subtitle = "PHÒNG TRỰC TUYẾN 2v2",
+                    title = "Liên Minh 2v2",
+                    subtitle = "PHÒNG ${snapshot.roomCode} · TRỰC TUYẾN",
                     onBack = requestExit
                 )
 

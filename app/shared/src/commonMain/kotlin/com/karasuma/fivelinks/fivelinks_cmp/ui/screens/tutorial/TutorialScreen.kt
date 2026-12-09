@@ -84,6 +84,8 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.components.TacticalCraftingBar
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauCalligraphyFont
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMist
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiLuc
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
@@ -725,7 +727,8 @@ private fun TutorialCoachingBar(
     onNextStep: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val accent = if (isSuccess) TamThaiLuc else CobaltMid
+    val isNight = FiveLinksTheme.colors.isNight
+    val accent = if (isSuccess) TamThaiLuc else if (isNight) CobaltMist else CobaltMid
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -797,7 +800,7 @@ private fun TutorialCoachingBar(
                         fontSize = 20.sp,
                         lineHeight = 25.sp,
                         fontWeight = FontWeight.Normal,
-                        color = if (isSuccess) TamThaiLuc else CobaltInkDeep,
+                        color = if (isSuccess) TamThaiLuc else if (isNight) MenTroTrauLight else CobaltInkDeep,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

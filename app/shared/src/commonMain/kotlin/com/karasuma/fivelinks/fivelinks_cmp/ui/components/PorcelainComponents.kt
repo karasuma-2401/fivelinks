@@ -404,12 +404,13 @@ fun BoOCartoucheButton(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer {
+                alpha = if (enabled) 1f else 0.44f
                 scaleX = pressScale
                 scaleY = pressScale
                 translationY = if (pressed && enabled) 2.dp.toPx() else 0f
             }
             .shadow(
-                elevation = if (pressed) 2.dp else if (style == PorcelainPlaqueStyle.IVORY_SECONDARY) 5.dp else 9.dp,
+                elevation = if (!enabled) 0.dp else if (pressed) 2.dp else if (style == PorcelainPlaqueStyle.IVORY_SECONDARY) 5.dp else 9.dp,
                 shape = BoOCartoucheShape,
                 ambientColor = if (isNight) Color.Black else CobaltInkDeep.copy(alpha = 0.24f),
                 spotColor = if (isNight) Color.Black else CobaltInkDeep.copy(alpha = 0.30f)

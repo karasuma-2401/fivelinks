@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -292,7 +293,7 @@ private fun RoomPicker(session: OnlineSession, busy: Boolean, supportsAlliance: 
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Chế độ chiến thuật", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        "Ghép bài và Thiên Phạt Hoàng Kim",
+                        "Phối Men & Hỏa Biến",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -364,9 +365,15 @@ private fun AllianceRoomPanel(
     showInviteQr: ((String) -> Unit)?,
 ) {
     LobbyCard {
-        SectionLabel("LIÊN MINH 2V2")
-        Text(room.code, style = MaterialTheme.typography.headlineLarge)
-        Text("Gửi mã phòng cho ba người chơi khác.")
+        SectionLabel("LIÊN MINH 2V2 · MÃ PHÒNG SỨ")
+        PorcelainRoomCodeRow(room.code)
+        Text(
+            "Gửi mã phòng cho ba người chơi khác.",
+            fontSize = 12.sp,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         AllianceLink.of(AllianceLink.Kind.PLAY, room.code)?.let { link ->
             Row {
                 CopyAllianceLink(link, shareBase, "Sao chép link mời chơi")
@@ -457,32 +464,7 @@ private fun RoomPanel(room: OnlineRoom, busy: Boolean, onCancelRoom: () -> Unit)
         when (room.status) {
             RoomStatus.WAITING -> {
                 SectionLabel("MÃ PHÒNG SỨ · ĐANG CHỜ ĐỐI THỦ")
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-                ) {
-                    room.code.forEach { ch ->
-                        Box(
-                            modifier = Modifier
-                                .width(44.dp)
-                                .height(54.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MenTroTrauLight)
-                                .border(1.4.dp, VanhNauSoCoLa.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
-                                .padding(2.dp)
-                                .border(0.8.dp, CobaltMid.copy(alpha = 0.45f), RoundedCornerShape(8.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = ch.toString(),
-                                fontFamily = ChuDauSerifFamily,
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = CobaltInkDeep
-                            )
-                        }
-                    }
-                }
+                PorcelainRoomCodeRow(room.code)
                 Text(
                     "Gửi mã này cho bạn bè để vào chung bàn gốm.",
                     fontSize = 12.sp,
@@ -496,7 +478,7 @@ private fun RoomPanel(room: OnlineRoom, busy: Boolean, onCancelRoom: () -> Unit)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(modifier = Modifier.height(20.dp).width(20.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(12.dp))
-                    Text("Đang đồng bộ bàn cờ…", fontWeight = FontWeight.Bold)
+                    Text("Đang đồng bộ đĩa gốm…", fontWeight = FontWeight.Bold)
                 }
             }
             RoomStatus.FINISHED -> {
@@ -540,6 +522,39 @@ private fun RoomPanel(room: OnlineRoom, busy: Boolean, onCancelRoom: () -> Unit)
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("HỦY PHÒNG", fontWeight = FontWeight.Bold, color = BrandRed)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PorcelainRoomCodeRow(code: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "Mã phòng $code" },
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    ) {
+        code.forEach { ch ->
+            Box(
+                modifier = Modifier
+                    .width(42.dp)
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MenTroTrauLight)
+                    .border(1.4.dp, VanhNauSoCoLa.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+                    .padding(2.dp)
+                    .border(0.8.dp, CobaltMid.copy(alpha = 0.45f), RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = ch.toString(),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = CobaltInkDeep,
+                )
             }
         }
     }
