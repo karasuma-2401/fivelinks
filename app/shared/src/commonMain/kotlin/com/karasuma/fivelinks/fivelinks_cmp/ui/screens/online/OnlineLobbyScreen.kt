@@ -219,7 +219,7 @@ private fun ConnectedLobby(
     onExit: () -> Unit,
 ) {
     LobbyPage {
-        LobbyTitle(if (allianceOnly) "LIÊN MINH 2V2" else "PHÒNG ONLINE", "FIVE LINKS")
+        LobbyTitle(if (allianceOnly) "LIÊN MINH 2V2" else "PHÒNG ONLINE", "HỌA MEN")
         Spacer(Modifier.height(16.dp))
         ConnectionBanner(connection)
         error?.let {
@@ -694,7 +694,7 @@ private fun MenuExit(onExit: () -> Unit) {
 
 private fun connectionDetail(connection: ConnectionState): String = when (connection) {
     is ConnectionState.Reconnecting -> "Thử lại sau ${connection.retryInMs / 1_000} giây…"
-    ConnectionState.UpdateRequired -> "Hãy cập nhật FiveLink rồi thử lại."
+    ConnectionState.UpdateRequired -> "Hãy cập nhật Họa Men rồi thử lại."
     ConnectionState.Offline -> "Đang chuẩn bị kết nối…"
     ConnectionState.Connecting -> "Đang liên hệ máy chủ…"
     is ConnectionState.Connected -> "Đã kết nối"

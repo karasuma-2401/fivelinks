@@ -54,7 +54,7 @@ fun RulesDialog(
     ChuDauDialogFrame(
         onDismiss = onDismiss,
         eyebrow = "SỔ LUẬT XƯỞNG GỐM",
-        title = "Luật Chơi Five Links",
+        title = "Luật Chơi Họa Men",
         maxWidth = 460.dp,
         maxHeight = 660.dp,
         footer = {

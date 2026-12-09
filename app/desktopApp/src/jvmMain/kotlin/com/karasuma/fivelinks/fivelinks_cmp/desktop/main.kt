@@ -13,7 +13,7 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.fiveLinkAppIcon
 fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
-        title = "FiveLink - Bài Tây chiến thuật",
+        title = "Họa Men - Cờ Gốm Ngũ Liên",
         icon = fiveLinkAppIcon(),
         state = rememberWindowState(width = 1200.dp, height = 800.dp)
     ) {

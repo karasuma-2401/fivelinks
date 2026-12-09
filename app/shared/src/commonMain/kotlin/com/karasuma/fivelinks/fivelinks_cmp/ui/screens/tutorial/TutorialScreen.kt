@@ -892,7 +892,7 @@ private fun TutorialCompletionDialog(
             Spacer(Modifier.height(8.dp))
 
             Text(
-                text = "Bạn đã sẵn sàng khai cuộc trên bàn gốm Five Links!",
+                text = "Bạn đã sẵn sàng khai cuộc trên bàn gốm Họa Men!",
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
                 textAlign = TextAlign.Center,

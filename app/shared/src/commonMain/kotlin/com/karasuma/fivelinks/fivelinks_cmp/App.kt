@@ -305,7 +305,7 @@ fun App(
 
                             if (showWelcomePrompt) {
                                 MessageBox(
-                                    title = "Chào Mừng Đến Five Links!",
+                                    title = "Chào Mừng Đến Họa Men",
                                     message = "Chiến thuật gốm Chu Đậu kết hợp bộ thẻ Tứ Quý và Mạch Ngũ Liên. Xem hướng dẫn nhanh 1 phút trước khi khai cuộc?",
                                     confirmText = "Hướng dẫn",
                                     dismissText = "Bỏ qua",

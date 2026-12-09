@@ -180,7 +180,7 @@ fun MenuScreen(
 
                 // Graceful Vietnamese calligraphic wordmark & quiet subtitle
                 Text(
-                    text = "Five Links",
+                    text = "Họa Men",
                     fontFamily = ChuDauCalligraphyFont,
                     fontSize = if (hasResumeCard) 48.sp else 54.sp,
                     lineHeight = if (hasResumeCard) 58.sp else 66.sp,
@@ -417,7 +417,7 @@ private fun ChuDauHeroPlate(
         ) {
             Image(
                 painter = painterResource(Res.drawable.chudau_hero_plate),
-                contentDescription = "Đĩa gốm hoa lam Chu Đậu Five Links",
+                contentDescription = "Đĩa gốm hoa lam Chu Đậu Họa Men",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize()
             )
