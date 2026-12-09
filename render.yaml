@@ -15,7 +15,7 @@ services:
       - key: ALLOWED_ORIGINS
         sync: false
       - key: ALLIANCE_REQUIRE_PERSISTENCE
-        value: "true"
+        value: "false"
       - key: DATABASE_URL
         sync: false
       - key: MAX_ROOMS

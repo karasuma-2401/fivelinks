@@ -73,4 +73,17 @@ class PostgresConnectionConfigTest {
         assertEquals("Invalid PostgreSQL connection URL", failure.message)
         assertNull(failure.cause)
     }
+
+    @Test
+    fun openOrNullReturnsNullOnRollingDeployLeaseConflict() {
+        val config = PostgresConnectionConfig(
+            jdbcUrl = "jdbc:postgresql://127.0.0.1:5432/alliance?sslmode=disable",
+            username = "test_user",
+            password = "test_password",
+        )
+        val result = PostgresAllianceJournal.openOrNull(config) { _, _, _ ->
+            throw IllegalStateException("Alliance journal already has a writer")
+        }
+        assertNull(result)
+    }
 }

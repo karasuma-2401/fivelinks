@@ -14,6 +14,7 @@ import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.slf4j.LoggerFactory
 import java.security.MessageDigest
 import java.sql.Connection
 import java.sql.SQLException
@@ -358,6 +359,7 @@ class PostgresAllianceJournal private constructor(
     }
 
     companion object {
+        private val logger = LoggerFactory.getLogger(PostgresAllianceJournal::class.java)
         private const val LEASE_LOCK = 1179208773L
         internal val serverBuildId = (System.getenv("RENDER_GIT_COMMIT") ?: System.getenv("GITHUB_SHA") ?: "development")
             .takeIf { it.matches(Regex("[a-zA-Z0-9._-]{1,80}")) } ?: "development"
@@ -372,7 +374,24 @@ class PostgresAllianceJournal private constructor(
 
         fun fromEnvironment(): PostgresAllianceJournal? {
             val config = connectionFromEnvironment(System::getenv) ?: return null
-            return open(config.jdbcUrl, config.username, config.password)
+            return openOrNull(config)
+        }
+
+        internal fun openOrNull(
+            config: PostgresConnectionConfig,
+            opener: (String, String?, String?) -> PostgresAllianceJournal = ::open,
+        ): PostgresAllianceJournal? = try {
+            opener(config.jdbcUrl, config.username, config.password)
+        } catch (e: Exception) {
+            // During zero-downtime rolling deploys (e.g. Render), the previous container holds
+            // the PostgreSQL advisory writer lease until the new instance passes /health.
+            // Degrade gracefully instead of crashing startup and deadlocking the deploy.
+            logger.warn(
+                "Alliance PostgreSQL journal unavailable at startup ({}: {}); continuing without Alliance journal",
+                e.javaClass.simpleName,
+                e.message ?: "unknown",
+            )
+            null
         }
 
         internal fun connectionFromEnvironment(getenv: (String) -> String?): PostgresConnectionConfig? {
@@ -406,9 +425,9 @@ class PostgresAllianceJournal private constructor(
                     poolName = "AllianceJournal"
                     maximumPoolSize = 5
                     minimumIdle = 0
-                    connectionTimeout = 4000
-                    addDataSourceProperty("socketTimeout", "8")
-                    addDataSourceProperty("connectTimeout", "4")
+                    connectionTimeout = 8000
+                    addDataSourceProperty("socketTimeout", "15")
+                    addDataSourceProperty("connectTimeout", "8")
                 })
                 pool = dataSource
                 val connection = dataSource.connection
