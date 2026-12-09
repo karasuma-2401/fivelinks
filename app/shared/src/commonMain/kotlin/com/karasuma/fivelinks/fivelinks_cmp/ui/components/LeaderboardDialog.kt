@@ -67,6 +67,8 @@ import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.ChuDauCalligraphyFont
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltInkDeep
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltMid
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.CobaltWash
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.FiveLinksTheme
+import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.GoldAccent
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.MenTroTrauLight
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.TamThaiSon
 import com.karasuma.fivelinks.fivelinks_cmp.ui.theme.VanhNauSoCoLa
@@ -486,6 +488,8 @@ private fun PlayerProfileTab(
     val scrollState = rememberScrollState()
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
+    val accentPrimary = MaterialTheme.colorScheme.primary
+    val isNight = FiveLinksTheme.colors.isNight
 
     var showImportBox by remember { mutableStateOf(false) }
     var importCodeInput by remember { mutableStateOf("") }
@@ -608,7 +612,7 @@ private fun PlayerProfileTab(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.sp,
-                            color = CobaltMid
+                            color = accentPrimary
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
@@ -662,7 +666,7 @@ private fun PlayerProfileTab(
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.sp,
-                            color = CobaltMid
+                            color = accentPrimary
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
@@ -763,7 +767,7 @@ private fun PlayerProfileTab(
                     text = if (showImportBox) "Ẩn ô nhập mã" else "Nhập mã từ thiết bị khác ›",
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = CobaltMid,
+                    color = accentPrimary,
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .clickable(role = Role.Button) {
@@ -838,7 +842,7 @@ private fun PlayerProfileTab(
                         text = msg,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = CobaltMid
+                        color = accentPrimary
                     )
                 }
                 transferError?.let { err ->
@@ -862,6 +866,7 @@ private fun LocalAiPracticeCard(
     stats: LocalAiStats,
     modifier: Modifier = Modifier
 ) {
+    val isNight = FiveLinksTheme.colors.isNight
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.46f),
@@ -879,7 +884,7 @@ private fun LocalAiPracticeCard(
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.sp,
-                    color = VanhNauSoCoLa
+                    color = if (isNight) GoldAccent else VanhNauSoCoLa
                 )
                 Text(
                     text = "${stats.matchesPlayed} trận",
