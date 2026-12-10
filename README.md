@@ -77,12 +77,10 @@ Bảng vinh danh ELO Toàn Cầu xác minh trực tiếp phía máy chủ (**Pro
 
 ## 📥 Hướng dẫn Cài đặt & Chơi Ngay (Dành cho Người chơi)
 
-### 🌐 1. Chơi ngay trên Trình duyệt Web (Không cần cài đặt)
+> [!TIP]
+> **Khuyến nghị trải nghiệm tốt nhất trên Mobile (Android):** Ứng dụng **Họa Men trên điện thoại** mang lại khung hình mượt mà nhất cho hiệu ứng xòe lưng sứ _vảy cá_, búa gốm Rạn Men, bút lông Ngũ Liên, âm thanh và rung phản hồi xúc giác. Phiên bản **Web (`hoamen.vercel.app`)** tiện trải nghiệm nhanh không cần cài đặt nhưng hiện **chưa được tối ưu hiệu năng tốt bằng bản Mobile**.
 
-1. Truy cập trực tiếp **[https://hoamen.vercel.app](https://hoamen.vercel.app)** trên điện thoại hoặc máy tính (hỗ trợ Chrome, Edge, Safari, Firefox).
-2. Ván đấu offline, cài đặt chất men và thành tích luyện tập AI được tự động lưu trên trình duyệt của bạn.
-
-### 📱 2. Cài đặt trên Điện thoại Android (`.apk`)
+### 📱 1. Cài đặt trên Điện thoại Android (`.apk`) — _Khuyên dùng_
 
 > Yêu cầu: **Android 7.0 (API 24) trở lên**.
 
@@ -91,6 +89,11 @@ Bảng vinh danh ELO Toàn Cầu xác minh trực tiếp phía máy chủ (**Pro
 3. Mở file `.apk` vừa tải trên điện thoại:
    - Nếu Android yêu cầu quyền bảo mật, chọn **Cài đặt → Cho phép từ nguồn này (Install unknown apps)**.
    - Bấm **Cài đặt (Install)** và mở biểu tượng **Họa Men** ngoài màn hình chính.
+
+### 🌐 2. Chơi nhanh trên Trình duyệt Web (Không cần cài đặt)
+
+1. Truy cập **[https://hoamen.vercel.app](https://hoamen.vercel.app)** trên Chrome, Edge, Safari hoặc Firefox.
+2. Phù hợp để trải nghiệm nhanh hoặc đấu Online 1v1 chéo thiết bị; tuy nhiên để chơi lâu dài mượt nhất vẫn **nên cài bản Android Mobile**.
 
 ### 💻 3. Chạy trên Máy tính (Windows / macOS / Linux)
 
