@@ -42,8 +42,8 @@ jobs:
       - name: Assemble Android APKs
         env:
           RELEASE_TAG: ${{ github.event.inputs.tag_name || github.ref_name }}
-          FIVELINKS_SERVER_URL: ${{ vars.FIVELINKS_SERVER_URL || 'wss://fivelinks-server.onrender.com/ws' }}
-          FIVELINKS_SHARE_WEB_URL: ${{ vars.FIVELINKS_SHARE_WEB_URL }}
+          HOAMEN_SERVER_URL: ${{ vars.HOAMEN_SERVER_URL || 'wss://hoamen-server.onrender.com/ws' }}
+          HOAMEN_SHARE_WEB_URL: ${{ vars.HOAMEN_SHARE_WEB_URL || 'https://hoamen.vercel.app' }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -52,14 +52,14 @@ jobs:
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected a vMAJOR.MINOR.PATCH tag"; exit 1; }
           if [[ -n "${KEYSTORE_BASE64}${KEYSTORE_PASSWORD}${KEY_ALIAS}${KEY_PASSWORD}" ]]; then
             : "${KEYSTORE_BASE64:?Missing KEYSTORE_BASE64}" "${KEYSTORE_PASSWORD:?Missing KEYSTORE_PASSWORD}" "${KEY_ALIAS:?Missing KEY_ALIAS}" "${KEY_PASSWORD:?Missing KEY_PASSWORD}"
-            export KEYSTORE_FILE="$RUNNER_TEMP/fivelinks-release.jks"
+            export KEYSTORE_FILE="$RUNNER_TEMP/hoamen-release.jks"
             umask 077
             printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
             unset KEYSTORE_BASE64
           fi
           ./gradlew :app:androidApp:assembleDebug :app:androidApp:assembleRelease \
-            "-PappReleaseVersion=${RELEASE_TAG#v}" "-PonlineDebugServerUrl=$FIVELINKS_SERVER_URL" \
-            "-PonlineReleaseServerUrl=$FIVELINKS_SERVER_URL" "-PonlineShareWebUrl=$FIVELINKS_SHARE_WEB_URL" --no-daemon --console=plain
+            "-PappReleaseVersion=${RELEASE_TAG#v}" "-PonlineDebugServerUrl=$HOAMEN_SERVER_URL" \
+            "-PonlineReleaseServerUrl=$HOAMEN_SERVER_URL" "-PonlineShareWebUrl=$HOAMEN_SHARE_WEB_URL" --no-daemon --console=plain
 
       - name: Prepare Android Release Assets
         run: |

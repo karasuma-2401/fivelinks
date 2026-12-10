@@ -56,11 +56,11 @@ val releaseKeyAlias = keystoreProperties.getProperty("keyAlias") ?: System.geten
 val releaseKeyPassword = keystoreProperties.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
 
 android {
-    namespace = "com.karasuma.fivelinks.fivelinks_cmp"
+    namespace = "com.karasuma.hoamen"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.karasuma.fivelinks.fivelinks_cmp"
+        applicationId = "com.karasuma.hoamen"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = appReleaseVersionCode ?: 2

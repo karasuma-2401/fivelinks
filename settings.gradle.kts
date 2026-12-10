@@ -1,4 +1,4 @@
-rootProject.name = "fivelinks_cmp"
+rootProject.name = "hoamen_cmp"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {

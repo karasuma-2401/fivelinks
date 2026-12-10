@@ -4,10 +4,10 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-group = "com.karasuma.fivelinks.fivelinks_cmp"
+group = "com.karasuma.hoamen"
 version = "1.0.0"
 application {
-    mainClass = "com.karasuma.fivelinks.fivelinks_cmp.ApplicationKt"
+    mainClass = "com.karasuma.hoamen.ApplicationKt"
 }
 
 dependencies {

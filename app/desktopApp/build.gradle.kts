@@ -21,7 +21,7 @@ kotlin {
 
 compose.desktop {
     application {
-        mainClass = "com.karasuma.fivelinks.fivelinks_cmp.desktop.MainKt"
+        mainClass = "com.karasuma.hoamen.desktop.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)

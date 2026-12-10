@@ -1,12 +1,12 @@
 TEAM_ID=
 
-PRODUCT_NAME=fivelinks_cmp
-PRODUCT_BUNDLE_IDENTIFIER=com.karasuma.fivelinks.fivelinks_cmp.fivelinks_cmp$(TEAM_ID)
+PRODUCT_NAME=hoamen_cmp
+PRODUCT_BUNDLE_IDENTIFIER=com.karasuma.hoamen$(TEAM_ID)
 
 CURRENT_PROJECT_VERSION=2
 MARKETING_VERSION=1.0.1
 
 // The empty Xcode macro keeps the URL slashes from starting an xcconfig comment.
-ONLINE_SERVER_URL=wss:/$()/fivelinks-server.onrender.com/ws
+ONLINE_SERVER_URL=wss:/$()/hoamen-server.onrender.com/ws
 ONLINE_SERVER_URL[config=Debug]=ws:/$()/localhost:8080/ws
 ALLIANCE_SHARE_WEB_URL=

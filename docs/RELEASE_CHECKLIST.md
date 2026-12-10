@@ -31,7 +31,7 @@ Trước khi gắn thẻ release (`git tag vX.Y.Z`), mọi tiêu chí sau **bắ
   - [ ] Không có file `.jks`, `.keystore`, `keystore.properties`, hoặc token cá nhân trong git commit (`git status` và `git log -p -n 5` sạch).
   - [ ] GitHub Actions có `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` và `KEY_PASSWORD` nếu phát hành APK ký chính thức. Dùng file `HoaMen-android-release.apk` để phân phối. File có hậu tố `-debug` và `-unsigned` phục vụ kiểm thử.
 
-Workflow lấy phiên bản Android từ tag `vMAJOR.MINOR.PATCH`. Với build thủ công, truyền `-PappReleaseVersion=MAJOR.MINOR.PATCH`. Đặt `FIVELINKS_SHARE_WEB_URL` trong GitHub Actions Variables để APK release chia sẻ link qua bản Web dùng cùng backend.
+Workflow lấy phiên bản Android từ tag `vMAJOR.MINOR.PATCH`. Với build thủ công, truyền `-PappReleaseVersion=MAJOR.MINOR.PATCH`. Đặt `HOAMEN_SHARE_WEB_URL` trong GitHub Actions Variables để APK release chia sẻ link qua bản Web dùng cùng backend (`https://hoamen.vercel.app`).
 
 ---
 
@@ -48,7 +48,7 @@ Workflow lấy phiên bản Android từ tag `vMAJOR.MINOR.PATCH`. Với build t
 - [ ] Chế độ **Sảnh Trực Tuyến 1v1**: Tạo phòng, nhập mã phòng từ máy khác, đánh bài, ngắt mạng 10s rồi bật lại → khôi phục tự động; kết thúc trận cập nhật ELO trong **Bảng Vinh Danh — Lục Phẩm Lò Gốm**.
 
 ### 3.2. Môi trường Trình duyệt Web (Chrome, Edge, Safari, Firefox)
-- [ ] Khởi chạy Web (`https://fivelinks-game.vercel.app/`), màn hình splash icon **Họa Men** tải nhanh, không lỗi font hay vỡ layout canvas.
+- [ ] Khởi chạy Web (`https://hoamen.vercel.app/`), màn hình splash icon **Họa Men** tải nhanh, không lỗi font hay vỡ layout canvas.
 - [ ] Kiểm tra chọn thẻ, ký hiệu **Tứ Quý / Tam Quý**, **Phóng Bút** và **Rạn Men**, tương phản ô đích ở cả 3 giao diện men.
 - [ ] F5 (Reload) trang web: Cài đặt, ván cờ dở dang và thống kê **Luyện Tập AI Cục Bộ** được nạp lại nguyên vẹn từ `localStorage`.
 - [ ] Kiểm tra **Bảng Vinh Danh** & **Mã Chuyển Hồ Sơ** (`POST /api/profile/register`, `POST /api/profile/verify`): Không gặp lỗi CORS/preflight.

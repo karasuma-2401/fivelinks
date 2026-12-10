@@ -20,9 +20,9 @@ abstract class GenerateProductBuild : DefaultTask() {
     fun generate() {
         val id = buildId.get()
         require(id.matches(Regex("[a-zA-Z0-9._-]{1,80}"))) { "Invalid product build identifier" }
-        val source = outputDirectory.get().file("com/karasuma/fivelinks/fivelinks_cmp/online/ProductBuild.kt").asFile
+        val source = outputDirectory.get().file("com/karasuma/hoamen/online/ProductBuild.kt").asFile
         source.parentFile.mkdirs()
-        source.writeText("package com.karasuma.fivelinks.fivelinks_cmp.online\n\ninternal const val PRODUCT_BUILD_ID = \"$id\"\n")
+        source.writeText("package com.karasuma.hoamen.online\n\ninternal const val PRODUCT_BUILD_ID = \"$id\"\n")
     }
 }
 
@@ -56,7 +56,7 @@ kotlin {
     }
 
     androidLibrary {
-        namespace = "com.karasuma.fivelinks.fivelinks_cmp.app.shared"
+        namespace = "com.karasuma.hoamen.app.shared"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
 

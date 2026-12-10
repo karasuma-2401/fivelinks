@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		EF713BDC1257B4416D4DCAA9 /* fivelinks_cmp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = fivelinks_cmp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EF713BDC1257B4416D4DCAA9 /* hoamen_cmp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = hoamen_cmp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -59,7 +59,7 @@
 		E7C1DF2653B5465B8A0DA2C8 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				EF713BDC1257B4416D4DCAA9 /* fivelinks_cmp.app */,
+				EF713BDC1257B4416D4DCAA9 /* hoamen_cmp.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -87,7 +87,7 @@
 			packageProductDependencies = (
 			);
 			productName = iosApp;
-			productReference = EF713BDC1257B4416D4DCAA9 /* fivelinks_cmp.app */;
+			productReference = EF713BDC1257B4416D4DCAA9 /* hoamen_cmp.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */

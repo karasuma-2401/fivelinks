@@ -1,6 +1,6 @@
 # Luật Chơi Họa Men (Cờ Gốm Ngũ Liên)
 
-> Dự án: **Họa Men** (repo `fivelinks-cmp`)  
+> Dự án: **Họa Men** (`hoamen-cmp`)  
 > Vị trí: `docs/GAME-RULES.md`  
 > Phiên bản: 2.0 (Cập nhật Bộ Tứ Quý · Tam Quý +1 Hỏa Lực · Phối Men & Hỏa Biến Lò Nung)
 

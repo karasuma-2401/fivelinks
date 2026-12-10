@@ -20,7 +20,7 @@
 ## Giao diện M3
 
 - Menu và sảnh Liên minh dẫn vào phòng online bốn người. Chế độ khán giả dùng mã phòng hoặc link xem, hỗ trợ vào muộn và đồng bộ lại.
-- Link được hỗ trợ là `?room=CODE` và `?watch=CODE`. Web tạo QR bằng thư viện đóng gói cục bộ. Native có đường dẫn `fivelinks://open`.
+- Link được hỗ trợ là `?room=CODE` và `?watch=CODE`. Web tạo QR bằng thư viện đóng gói cục bộ. Native có đường dẫn `hoamen://open`.
 - Link Replay/thử thách cũ được bỏ qua khi đọc điều hướng. Các nút, màn nội dung, tùy chọn đấu loạt và bảng tỷ số loạt đã được gỡ.
 - Các thành phần dùng design Chu Đậu và font Thư Pháp Giao Long từ bản redesign. Tùy chọn giảm chuyển động áp dụng cho bàn và hiệu ứng.
 - iOS có implementation audio/haptics và job CI macOS build simulator. Cần chạy job và kiểm tra trên iPhone để nghiệm thu nền tảng này.

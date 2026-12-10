@@ -6,9 +6,9 @@
 	<string>Họa Men</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
-	<key>FiveLinksServerURL</key>
+	<key>HoaMenServerURL</key>
 	<string>$(ONLINE_SERVER_URL)</string>
-	<key>FiveLinksShareWebURL</key>
+	<key>HoaMenShareWebURL</key>
 	<string>$(ALLIANCE_SHARE_WEB_URL)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
@@ -17,7 +17,7 @@
 			<string>Họa Men</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>fivelinks</string>
+				<string>hoamen</string>
 			</array>
 		</dict>
 	</array>

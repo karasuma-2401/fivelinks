@@ -14,7 +14,7 @@ jobs:
     steps:
       - name: Warm up Render Server
         env:
-          RENDER_HEALTH_URL: ${{ vars.RENDER_HEALTH_URL || 'https://fivelinks-server.onrender.com/health/liveness' }}
+          RENDER_HEALTH_URL: ${{ vars.RENDER_HEALTH_URL || 'https://hoamen-server.onrender.com/health/liveness' }}
         run: |
           echo "Pinging $RENDER_HEALTH_URL ..."
           curl -fsSL --retry 2 --retry-delay 5 --max-time 60 "$RENDER_HEALTH_URL" || true

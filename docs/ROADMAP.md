@@ -1,7 +1,7 @@
 # Họa Men — Lộ trình Phát triển Sản phẩm (Roadmap)
 
 > Cập nhật: 10/12/2026  
-> Trạng thái: **Họa Men 2.0 đã hoàn thiện và triển khai Production thực tế** — Backend Ktor + Neon PostgreSQL live trên Render (`https://fivelinks-server.onrender.com`), bản Web live trên Vercel (`https://fivelinks-game.vercel.app/`), Android APK đã kiểm chứng trên thiết bị thật, toàn bộ test suites (`:core:jvmTest`, `:app:shared:jvmTest`, `:server:test`) pass 100%.
+> Trạng thái: **Họa Men 2.0 đã hoàn thiện và triển khai Production thực tế** — Backend Ktor + Neon PostgreSQL live trên Render (`https://hoamen-server.onrender.com`), bản Web live trên Vercel (`https://hoamen.vercel.app/`), Android APK đã kiểm chứng trên thiết bị thật, toàn bộ test suites (`:core:jvmTest`, `:app:shared:jvmTest`, `:server:test`) pass 100%.
 
 ---
 
@@ -36,7 +36,7 @@ Phát hành trọn vẹn **Họa Men (Cờ Gốm Ngũ Liên)** đa nền tảng 
 - Điều hướng `MENU → ONLINE_LOBBY → GAME`, tạo/vào phòng mã gốm, chọn luật Cổ Điển/Hỏa Biến, đồng hồ lượt, reconnect, rematch và rời phòng an toàn.
 
 ### P1 — Cấu hình môi trường & Vòng đời kết nối ✅
-- URL kết nối theo môi trường cho Android/iOS/Desktop/Web (`wss://fivelinks-server.onrender.com/ws`), lưu tên và session token theo nền tảng, tự pause/resume WebSocket theo lifecycle.
+- URL kết nối theo môi trường cho Android/iOS/Desktop/Web (`wss://hoamen-server.onrender.com/ws`), lưu tên và session token theo nền tảng, tự pause/resume WebSocket theo lifecycle.
 
 ### P2 — Đồng nhất và hoàn thiện lõi AI ✅
 - Đưa `GameViewModel` qua `AiFacadeService` (Tactical + MCTS Determinization + Hybrid/ONNX), tối ưu budget Dễ/Vừa/Khó và bổ sung `AiRegressionTest`, `AiBenchmarkArenaTest`.

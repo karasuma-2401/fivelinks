@@ -29,10 +29,8 @@
 
 ## 📁 Cấu trúc Dự án
 
-> Lưu ý kỹ thuật: Để bảo toàn dữ liệu người chơi đã cài đặt và giữ ổn định hạ tầng deploy hiện hữu, mã định danh package Kotlin (`com.karasuma.fivelinks.fivelinks_cmp`), Gradle project (`fivelinks_cmp`) và tên dịch vụ cloud (`fivelinks-server`, `fivelinks-game`) được giữ nguyên làm định danh nội bộ.
-
 ```
-fivelinks-cmp/
+hoamen-cmp/
 ├── app/                      # Ứng dụng giao diện người dùng (Compose Multiplatform)
 │   ├── shared/               # UI Chu Đậu & Logic dùng chung (Android, iOS, Desktop, Web)
 │   ├── androidApp/           # Entry point cho ứng dụng Android
@@ -126,10 +124,10 @@ Mở `app/iosApp/iosApp.xcodeproj` bằng Xcode trên macOS, chọn Simulator ho
 ./gradlew :core:jvmTest :app:shared:jvmTest :server:test
 
 # Chạy riêng bộ kiểm thử AI Regression (đảm bảo bot luôn bắt nước thắng/chặn)
-./gradlew :core:jvmTest --tests "com.karasuma.fivelinks.fivelinks_cmp.ai.AiRegressionTest"
+./gradlew :core:jvmTest --tests "com.karasuma.hoamen.ai.AiRegressionTest"
 
 # Chạy đấu trường benchmark AI (Arena: Hybrid vs Heuristic)
-./gradlew :core:jvmTest --tests "com.karasuma.fivelinks.fivelinks_cmp.ai.AiBenchmarkArenaTest"
+./gradlew :core:jvmTest --tests "com.karasuma.hoamen.ai.AiBenchmarkArenaTest"
 ```
 
 ---
@@ -138,7 +136,7 @@ Mở `app/iosApp/iosApp.xcodeproj` bằng Xcode trên macOS, chọn Simulator ho
 
 1. **Sinh dữ liệu Self-Play từ Engine Kotlin:**
    ```bash
-   ./gradlew :core:jvmTest --tests "com.karasuma.fivelinks.fivelinks_cmp.ai.SelfPlayRunnerTest" -Dselfplay.run=true -Dselfplay.games=1000
+   ./gradlew :core:jvmTest --tests "com.karasuma.hoamen.ai.SelfPlayRunnerTest" -Dselfplay.run=true -Dselfplay.games=1000
    ```
    Dữ liệu được lưu tại `ml/data/selfplay_dataset.jsonl`.
 

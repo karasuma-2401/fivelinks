@@ -23,7 +23,7 @@ kotlin {
     }
 
     androidLibrary {
-        namespace = "com.karasuma.fivelinks.fivelinks_cmp.core"
+        namespace = "com.karasuma.hoamen.core"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
 

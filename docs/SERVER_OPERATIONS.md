@@ -1,6 +1,6 @@
 # Hướng dẫn Vận hành, Triển khai và Xử lý Sự cố Máy chủ Họa Men
 
-Tài liệu này cung cấp toàn bộ hướng dẫn cấu hình, vận hành, bảo trì, triển khai production/staging và quy trình xử lý sự cố cho máy chủ `server` của **Họa Men** (Ktor 3 + WebSocket + Neon PostgreSQL, tên dịch vụ cloud: `fivelinks-server`).
+Tài liệu này cung cấp toàn bộ hướng dẫn cấu hình, vận hành, bảo trì, triển khai production/staging và quy trình xử lý sự cố cho máy chủ `server` của **Họa Men** (Ktor 3 + WebSocket + Neon PostgreSQL, dịch vụ Render: `hoamen-server`).
 
 ---
 
@@ -9,7 +9,7 @@ Tài liệu này cung cấp toàn bộ hướng dẫn cấu hình, vận hành, 
 - **Framework:** Ktor Server (Netty Engine) + Kotlinx Coroutines.
 - **Giao thức:**
   - HTTP REST: Health check (`/health`, `/health/liveness`, `/health/readiness`), Metrics (`/metrics`), Protocol Version (`/protocol/version` — hiện tại `1.4`), Bảng Vinh Danh & Mã Chuyển Hồ Sơ (`/api/leaderboard`, `/api/profile/register`, `/api/profile/verify`), AI Move (`/ai/move`).
-  - CORS & Preflight (`OPTIONS`): Kiểm tra theo `ALLOWED_ORIGINS` để Web client trên Vercel (`https://fivelinks-game.vercel.app`) gọi REST & WebSocket an toàn.
+  - CORS & Preflight (`OPTIONS`): Kiểm tra theo `ALLOWED_ORIGINS` để Web client trên Vercel (`https://hoamen.vercel.app`) gọi REST & WebSocket an toàn.
   - WebSocket: `/ws` — Giao tiếp realtime hai chiều dạng văn bản khung JSON (dùng `ProtocolJson`).
 - **Mô hình Trạng thái:** Toàn bộ trạng thái ván đấu (`GameState`) được quản lý tập trung và an toàn trên RAM máy chủ thông qua Mutex. Người chơi chỉ nhận `PlayerView` (ẩn bài của đối thủ và deck cọc rút).
 
@@ -158,7 +158,7 @@ docker run -d \
   -p 8080:8080 \
   -e PORT=8080 \
   -e LOG_LEVEL=INFO \
-  -e ALLOWED_ORIGINS="https://fivelinks-game.vercel.app,http://localhost:8080" \
+  -e ALLOWED_ORIGINS="https://hoamen.vercel.app,http://localhost:8080" \
   hoamen-server:latest
 ```
 
@@ -191,7 +191,7 @@ services:
 
 ### Caddyfile (Tự động HTTPS + WSS)
 ```caddy
-fivelinks.app {
+hoamen.app {
     reverse_proxy 127.0.0.1:8080 {
         # Ktor websockets cần giữ connection mở
         transport http {
@@ -205,10 +205,10 @@ fivelinks.app {
 ```nginx
 server {
     listen 443 ssl http2;
-    server_name api.fivelinks.app;
+    server_name api.hoamen.app;
 
-    ssl_certificate /etc/letsencrypt/live/api.fivelinks.app/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/api.fivelinks.app/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/api.hoamen.app/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.hoamen.app/privkey.pem;
 
     location / {
         proxy_pass http://127.0.0.1:8080;

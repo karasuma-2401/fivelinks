@@ -1,7 +1,7 @@
 # Tài liệu Giao thức Mạng — Họa Men (`protocol`)
 
-> Dự án: **Họa Men** (repo `fivelinks-cmp`)  
-> Vị trí: `core/src/commonMain/kotlin/com/karasuma/fivelinks/fivelinks_cmp/protocol/`  
+> Dự án: **Họa Men** (`hoamen-cmp`)  
+> Vị trí: `core/src/commonMain/kotlin/com/karasuma/hoamen/protocol/`  
 > Cập nhật: 10/12/2026 (giao thức **1.4**: phòng chơi online 1v1, luật Hỏa Biến & Lò Nung `kilnFire`, server WebSocket `/ws`)
 
 ---

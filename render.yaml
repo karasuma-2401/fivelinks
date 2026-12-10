@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: fivelinks-server
+    name: hoamen-server
     runtime: docker
     dockerfilePath: ./server/Dockerfile
     dockerContext: .

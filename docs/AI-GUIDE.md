@@ -1,6 +1,6 @@
 # AI-GUIDE — Triển khai lõi AI Họa Men (học tập & tự code)
 
-> Dự án: **Họa Men** (repo `fivelinks-cmp`)  
+> Dự án: **Họa Men** (`hoamen-cmp`)  
 > Mục đích: hướng dẫn **tự tay triển khai** từ đầu đến cuối (AlphaZero tối giản: Tactical → ISMCTS → Heuristic/Neural + ONNX).  
 > Tài liệu này **không thay thế** source hiện tại — bạn thêm/sửa code theo từng phase khi học.  
 > Cập nhật: 23/07/2026 (Phase 2 tests)  
@@ -310,7 +310,7 @@ ml/
 
 Package AI giữ nguyên:
 
-`com.karasuma.fivelinks.fivelinks_cmp.ai`
+`com.karasuma.hoamen.ai`
 
 ---
 
@@ -335,9 +335,9 @@ Engine đủ deterministic + có cách đo sức mạnh AI trước khi viết s
 Tách khỏi `HeuristicEvaluator` để Facade/Search tái sử dụng:
 
 ```kotlin
-package com.karasuma.fivelinks.fivelinks_cmp.ai
+package com.karasuma.hoamen.ai
 
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Move
+import com.karasuma.hoamen.domain.Move
 import kotlin.math.exp
 import kotlin.random.Random
 
@@ -428,7 +428,7 @@ Caller (UI **và** `POST /ai/move`) chỉ biết `AiService`; bên trong chuyể
 ### 1.1 `DifficultyConfig.kt`
 
 ```kotlin
-package com.karasuma.fivelinks.fivelinks_cmp.ai
+package com.karasuma.hoamen.ai
 
 enum class EvalMode {
     HeuristicOnly,
@@ -487,12 +487,12 @@ Giữ enum `Difficulty` cũ để UI không đổi; map nội bộ sang config.
 Ban đầu Facade **ủy quyền** cho heuristic — architecture đúng chỗ, hành vi chưa đổi:
 
 ```kotlin
-package com.karasuma.fivelinks.fivelinks_cmp.ai
+package com.karasuma.hoamen.ai
 
-import com.karasuma.fivelinks.fivelinks_cmp.domain.GameEngine
-import com.karasuma.fivelinks.fivelinks_cmp.domain.GameState
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Move
-import com.karasuma.fivelinks.fivelinks_cmp.domain.PlayerId
+import com.karasuma.hoamen.domain.GameEngine
+import com.karasuma.hoamen.domain.GameState
+import com.karasuma.hoamen.domain.Move
+import com.karasuma.hoamen.domain.PlayerId
 
 class AiFacadeService(
     private val heuristic: HeuristicEvaluator = HeuristicEvaluator(),
@@ -665,11 +665,11 @@ ISMCTS “đúng sách” gắn node theo information set — làm sau khi bản
 ### 3.2 `MoveKey.kt`
 
 ```kotlin
-package com.karasuma.fivelinks.fivelinks_cmp.ai.search
+package com.karasuma.hoamen.ai.search
 
-import com.karasuma.fivelinks.fivelinks_cmp.domain.BoardPosition
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Card
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Move
+import com.karasuma.hoamen.domain.BoardPosition
+import com.karasuma.hoamen.domain.Card
+import com.karasuma.hoamen.domain.Move
 
 sealed interface MoveKey {
     data class Place(val card: Card, val position: BoardPosition) : MoveKey
@@ -685,7 +685,7 @@ sealed interface MoveKey {
     }
 }
 
-fun MoveKey.toMove(playerId: com.karasuma.fivelinks.fivelinks_cmp.domain.PlayerId): Move = when (this) {
+fun MoveKey.toMove(playerId: com.karasuma.hoamen.domain.PlayerId): Move = when (this) {
     is MoveKey.Place -> Move.Place(playerId, card, position)
     is MoveKey.Remove -> Move.Remove(playerId, card, position)
     is MoveKey.Swap -> Move.SwapDeadCard(playerId, card)
@@ -697,13 +697,13 @@ fun MoveKey.toMove(playerId: com.karasuma.fivelinks.fivelinks_cmp.domain.PlayerI
 Ý tưởng: từ góc nhìn `playerId`, biết hand mình; phần bài “chưa thấy” = deck hiện tại + hands đối thủ. Sample lại hands đối thủ (đúng kích thước) + phần còn lại là deck.
 
 ```kotlin
-package com.karasuma.fivelinks.fivelinks_cmp.ai.search
+package com.karasuma.hoamen.ai.search
 
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Card
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Deck
-import com.karasuma.fivelinks.fivelinks_cmp.domain.GameState
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Hand
-import com.karasuma.fivelinks.fivelinks_cmp.domain.PlayerId
+import com.karasuma.hoamen.domain.Card
+import com.karasuma.hoamen.domain.Deck
+import com.karasuma.hoamen.domain.GameState
+import com.karasuma.hoamen.domain.Hand
+import com.karasuma.hoamen.domain.PlayerId
 import kotlin.random.Random
 
 class Determinizer(private val random: Random = Random.Default) {
@@ -740,9 +740,9 @@ class Determinizer(private val random: Random = Random.Default) {
 ### 3.4 `MctsNode.kt` + PUCT
 
 ```kotlin
-package com.karasuma.fivelinks.fivelinks_cmp.ai.search
+package com.karasuma.hoamen.ai.search
 
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Move
+import com.karasuma.hoamen.domain.Move
 import kotlin.math.ln
 import kotlin.math.sqrt
 
@@ -774,16 +774,16 @@ fun selectChild(node: MctsNode, cPuct: Double): MctsNode {
 ### 3.5 Vòng MCTS (heuristic leaf)
 
 ```kotlin
-package com.karasuma.fivelinks.fivelinks_cmp.ai.search
+package com.karasuma.hoamen.ai.search
 
-import com.karasuma.fivelinks.fivelinks_cmp.ai.HeuristicEvaluator
-import com.karasuma.fivelinks.fivelinks_cmp.ai.DifficultyConfig
-import com.karasuma.fivelinks.fivelinks_cmp.ai.tactical.TacticalEngine
-import com.karasuma.fivelinks.fivelinks_cmp.domain.GameEngine
-import com.karasuma.fivelinks.fivelinks_cmp.domain.GameState
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Move
-import com.karasuma.fivelinks.fivelinks_cmp.domain.PlayerId
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
+import com.karasuma.hoamen.ai.HeuristicEvaluator
+import com.karasuma.hoamen.ai.DifficultyConfig
+import com.karasuma.hoamen.ai.tactical.TacticalEngine
+import com.karasuma.hoamen.domain.GameEngine
+import com.karasuma.hoamen.domain.GameState
+import com.karasuma.hoamen.domain.Move
+import com.karasuma.hoamen.domain.PlayerId
+import com.karasuma.hoamen.domain.Team
 import kotlin.math.tanh
 
 class SearchEngine(
@@ -901,7 +901,7 @@ class SearchEngine(
 // Trong code thật: import ThreatDetector, dùng kotlin.time.TimeSource
 private object ThreatDetectorLike {
     fun countOpenFours(state: GameState, team: Team): Int =
-        com.karasuma.fivelinks.fivelinks_cmp.ai.tactical.ThreatDetector.countOpenFours(state, team)
+        com.karasuma.hoamen.ai.tactical.ThreatDetector.countOpenFours(state, team)
 }
 ```
 
@@ -972,12 +972,12 @@ Search không phụ thuộc trực tiếp heuristic hay ONNX — chỉ gọi int
 ### 4.1 Interfaces
 
 ```kotlin
-package com.karasuma.fivelinks.fivelinks_cmp.ai.eval
+package com.karasuma.hoamen.ai.eval
 
-import com.karasuma.fivelinks.fivelinks_cmp.domain.GameState
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Move
-import com.karasuma.fivelinks.fivelinks_cmp.domain.PlayerId
-import com.karasuma.fivelinks.fivelinks_cmp.domain.Team
+import com.karasuma.hoamen.domain.GameState
+import com.karasuma.hoamen.domain.Move
+import com.karasuma.hoamen.domain.PlayerId
+import com.karasuma.hoamen.domain.Team
 
 fun interface PositionEvaluator {
     /** Value từ góc nhìn `perspective`, khoảng [-1, 1]. */
@@ -1100,9 +1100,9 @@ Bạn có thể bắt đầu **ít channel** (6–8) rồi mở rộng — ghi `
 Cách học tập dễ mask:
 
 ```kotlin
-package com.karasuma.fivelinks.fivelinks_cmp.ai.encode
+package com.karasuma.hoamen.ai.encode
 
-import com.karasuma.fivelinks.fivelinks_cmp.domain.*
+import com.karasuma.hoamen.domain.*
 
 /**
  * Layout ví dụ (tự chốt và ghi vào encoder_spec.json):
@@ -1322,7 +1322,7 @@ Với BE đã có `/ai/move`, đường đi thực dụng nhất:
 ### 7.1 Common expect API
 
 ```kotlin
-package com.karasuma.fivelinks.fivelinks_cmp.ai.inference
+package com.karasuma.hoamen.ai.inference
 
 data class NeuralOutput(
     val policyLogits: FloatArray,
