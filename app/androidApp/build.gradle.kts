@@ -63,8 +63,8 @@ android {
         applicationId = "com.karasuma.hoamen"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = appReleaseVersionCode ?: 2
-        versionName = appReleaseVersion ?: "1.0.1"
+        versionCode = appReleaseVersionCode ?: 20000
+        versionName = appReleaseVersion ?: "2.0.0"
         buildConfigField("String", "ONLINE_SHARE_WEB_URL", buildConfigString(onlineShareWebUrl.get()))
     }
     signingConfigs {

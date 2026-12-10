@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.karasuma.hoamen"
-version = "1.0.0"
+version = "2.0.0"
 application {
     mainClass = "com.karasuma.hoamen.ApplicationKt"
 }
